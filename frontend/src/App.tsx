@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import HolographicCity from "./components/HolographicCity";
 
 type TabId = "command" | "lab" | "intelligence" | "verify" | "analytics";
 
@@ -41,7 +40,6 @@ const TABS: { id: TabId; label: string }[] = [
 
 export default function App() {
   const [tab, setTab] = useState<TabId>("command");
-  const [cityView, setCityView] = useState<"3d" | "2d">("3d");
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [clock, setClock] = useState<string>(() => new Date().toLocaleTimeString());
@@ -243,49 +241,6 @@ export default function App() {
       <main style={{ padding: "1.5rem", maxWidth: 1240, width: "100%", margin: "0 auto", flex: 1 }}>
         {tab === "command" && (
           <div style={{ display: "grid", gap: "1.25rem" }}>
-            <section className="holo-panel" style={{ padding: "1.25rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
-                <span style={{ fontSize: "0.85rem", color: "var(--cyan)", fontWeight: 600 }}>
-                  Bengaluru Holographic View
-                </span>
-                <div style={{ display: "flex", gap: "0.5rem" }}>
-                  <button
-                    onClick={() => setCityView("3d")}
-                    style={cityView === "3d" ? activePill : inactivePill}
-                  >
-                    3D City View
-                  </button>
-                  <button
-                    onClick={() => setCityView("2d")}
-                    style={cityView === "2d" ? activePill : inactivePill}
-                  >
-                    2D GIS Feed
-                  </button>
-                </div>
-              </div>
-
-              {cityView === "3d" ? (
-                <HolographicCity events={events} reducedMotion={reducedMotion} />
-              ) : (
-                <div>
-                  {events.length === 0 ? (
-                    <p style={{ color: "var(--text-muted)" }}>No civic events ingested yet.</p>
-                  ) : (
-                    events.map((ev) => (
-                      <div key={ev.id} style={rowStyle}>
-                        <span>
-                          <strong>{ev.category}</strong> ({ev.latitude.toFixed(4)}, {ev.longitude.toFixed(4)})
-                        </span>
-                        <span>
-                          Priority <strong>{ev.priority}</strong> • {ev.status}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </section>
-
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem" }}>
               <GaugeCard title="Active Events" value={events.length} color="#00d9ff" icon="🛣️" />
               <GaugeCard title="AI Detections" value={detections.length} color="#00f5c8" icon="🧠" />
@@ -470,24 +425,6 @@ const rowStyle: React.CSSProperties = {
   alignItems: "center",
   padding: "0.65rem 0",
   borderBottom: "1px solid rgba(145, 169, 197, 0.14)",
-};
-
-const activePill: React.CSSProperties = {
-  background: "rgba(0, 217, 255, 0.16)",
-  color: "var(--cyan)",
-  border: "1px solid var(--cyan)",
-  borderRadius: 6,
-  padding: "0.3rem 0.7rem",
-  fontSize: "0.8rem",
-};
-
-const inactivePill: React.CSSProperties = {
-  background: "transparent",
-  color: "var(--text-muted)",
-  border: "1px solid rgba(145, 169, 197, 0.25)",
-  borderRadius: 6,
-  padding: "0.3rem 0.7rem",
-  fontSize: "0.8rem",
 };
 
 const primaryBtnStyle: React.CSSProperties = {
