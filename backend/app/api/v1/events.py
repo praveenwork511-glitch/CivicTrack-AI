@@ -3,11 +3,12 @@ from pathlib import Path
 from typing import Literal
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import require_api_key
 from app.db.models import AuditLog, CivicEvent, Detection, EventObservation, Observation, Verification
 from app.db.session import get_db
 
@@ -22,10 +23,10 @@ router = APIRouter(prefix="/events", tags=["events"])
 
 class ObservationIngestRequest(BaseModel):
     detection_id: str
-    latitude: float
-    longitude: float
-    severity: float = 60.0
-    cluster_radius_meters: float = 25.0
+    latitude: float = Field(ge=-90.0, le=90.0)
+    longitude: float = Field(ge=-180.0, le=180.0)
+    severity: float = Field(default=60.0, ge=0.0, le=100.0)
+    cluster_radius_meters: float = Field(default=25.0, gt=0.0, le=1000.0)
 
 
 class VerifyEventRequest(BaseModel):
@@ -34,9 +35,12 @@ class VerifyEventRequest(BaseModel):
     notes: str | None = None
 
 
-@router.post("/ingest-observation")
+@router.post("/ingest-observation", dependencies=[Depends(require_api_key)])
 def ingest_observation(payload: ObservationIngestRequest, db: Session = Depends(get_db)) -> dict:
-    det_uuid = uuid.UUID(payload.detection_id)
+    try:
+        det_uuid = uuid.UUID(payload.detection_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid detection_id UUID")
     detection = db.get(Detection, det_uuid)
     if not detection:
         raise HTTPException(status_code=404, detail="Detection not found")
@@ -52,7 +56,10 @@ def ingest_observation(payload: ObservationIngestRequest, db: Session = Depends(
     db.flush()
 
     candidates = db.scalars(
-        select(CivicEvent).where(CivicEvent.category == detection.damage_class, CivicEvent.status != "resolved")
+        select(CivicEvent).where(
+            CivicEvent.category == detection.damage_class,
+            CivicEvent.status.notin_(["resolved", "rejected"]),
+        )
     ).all()
 
     matched_event: CivicEvent | None = None
@@ -62,8 +69,12 @@ def ingest_observation(payload: ObservationIngestRequest, db: Session = Depends(
             break
 
     if matched_event:
+        prev_count = matched_event.observation_count
         matched_event.observation_count += 1
-        matched_event.confidence = round((matched_event.confidence + detection.confidence) / 2.0, 4)
+        matched_event.confidence = round(
+            ((matched_event.confidence * prev_count) + detection.confidence) / matched_event.observation_count,
+            4,
+        )
         matched_event.severity = round(max(matched_event.severity, payload.severity), 2)
         recurrence_score = min(100.0, matched_event.observation_count * 25.0)
         matched_event.priority = compute_priority_score(
@@ -109,7 +120,7 @@ def ingest_observation(payload: ObservationIngestRequest, db: Session = Depends(
 
 
 @router.get("")
-def list_events(limit: int = 100, db: Session = Depends(get_db)) -> list[dict]:
+def list_events(limit: int = Query(default=100, ge=1, le=500), db: Session = Depends(get_db)) -> list[dict]:
     events = db.scalars(select(CivicEvent).order_by(CivicEvent.priority.desc()).limit(limit)).all()
     return [
         {
@@ -153,7 +164,11 @@ def get_events_geojson(db: Session = Depends(get_db)) -> dict:
 
 @router.get("/{event_id}")
 def get_event_detail(event_id: str, db: Session = Depends(get_db)) -> dict:
-    event = db.get(CivicEvent, uuid.UUID(event_id))
+    try:
+        event_uuid = uuid.UUID(event_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid event_id UUID")
+    event = db.get(CivicEvent, event_uuid)
     if not event:
         raise HTTPException(status_code=404, detail="CivicEvent not found")
     return {
@@ -170,9 +185,13 @@ def get_event_detail(event_id: str, db: Session = Depends(get_db)) -> dict:
     }
 
 
-@router.post("/{event_id}/verify")
+@router.post("/{event_id}/verify", dependencies=[Depends(require_api_key)])
 def verify_event(event_id: str, payload: VerifyEventRequest, db: Session = Depends(get_db)) -> dict:
-    event = db.get(CivicEvent, uuid.UUID(event_id))
+    try:
+        event_uuid = uuid.UUID(event_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid event_id UUID")
+    event = db.get(CivicEvent, event_uuid)
     if not event:
         raise HTTPException(status_code=404, detail="CivicEvent not found")
 

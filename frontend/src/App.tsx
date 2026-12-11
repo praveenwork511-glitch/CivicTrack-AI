@@ -45,6 +45,7 @@ export default function App() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [engine, setEngine] = useState<"roadwatch" | "drainwatch" | "wastewatch">("roadwatch");
   const [labStatus, setLabStatus] = useState<string>("");
+  const [busy, setBusy] = useState<boolean>(false);
 
   const refreshData = () => {
     fetch("/api/v1/health")
@@ -68,36 +69,53 @@ export default function App() {
   }, []);
 
   const handleUploadAndRun = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || busy) return;
+    setBusy(true);
     setLabStatus("Uploading media...");
-    const form = new FormData();
-    form.append("file", selectedFile);
+    try {
+      const form = new FormData();
+      form.append("file", selectedFile);
 
-    const upRes = await fetch("/api/v1/media/upload", { method: "POST", body: form });
-    if (!upRes.ok) {
-      setLabStatus("Upload failed");
-      return;
+      const upRes = await fetch("/api/v1/media/upload", { method: "POST", body: form });
+      if (!upRes.ok) {
+        setLabStatus(`Upload failed (${upRes.status})`);
+        return;
+      }
+      const media = await upRes.json();
+      setLabStatus(`Uploaded ${media.id}. Starting frame extraction...`);
+
+      const jobRes = await fetch("/api/v1/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ media_id: media.id, sample_fps: 1.0 }),
+      });
+      if (!jobRes.ok) {
+        setLabStatus(`Job creation failed (${jobRes.status})`);
+        return;
+      }
+
+      setLabStatus(`Job queued for ${media.id}. Run ${engine} inference once frames are ready.`);
+      refreshData();
+    } catch (err) {
+      setLabStatus(`Error: ${err instanceof Error ? err.message : "Network error"}`);
+    } finally {
+      setBusy(false);
     }
-    const media = await upRes.json();
-    setLabStatus(`Uploaded ${media.id}. Starting frame extraction...`);
-
-    await fetch("/api/v1/jobs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ media_id: media.id, sample_fps: 1.0 }),
-    });
-
-    setLabStatus(`Job queued for ${media.id}. Run ${engine} inference once frames are ready.`);
-    refreshData();
   };
 
   const handleVerify = async (eventId: string, decision: "approved" | "rejected") => {
-    await fetch(`/api/v1/events/${eventId}/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reviewer_name: "Bengaluru Ops Admin", decision }),
-    });
-    refreshData();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/v1/events/${eventId}/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviewer_name: "Bengaluru Ops Admin", decision }),
+      });
+      if (res.ok) refreshData();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -197,8 +215,8 @@ export default function App() {
                 <option value="drainwatch">DrainWatch AI (Waterlogging)</option>
                 <option value="wastewatch">WasteWatch AI (Garbage)</option>
               </select>
-              <button onClick={handleUploadAndRun} style={primaryBtnStyle}>
-                Upload &amp; Extract Frames
+              <button onClick={handleUploadAndRun} disabled={busy} style={primaryBtnStyle}>
+                {busy ? "Working..." : "Upload & Extract Frames"}
               </button>
             </div>
             {labStatus && <p style={{ color: "#38bdf8", marginTop: "0.75rem" }}>{labStatus}</p>}
@@ -237,10 +255,10 @@ export default function App() {
                   <strong>{ev.category}</strong> | Priority {ev.priority} | Status: {ev.status}
                 </span>
                 <div style={{ display: "flex", gap: "0.5rem" }}>
-                  <button onClick={() => handleVerify(ev.id, "approved")} style={primaryBtnStyle}>
+                  <button onClick={() => handleVerify(ev.id, "approved")} disabled={busy} style={primaryBtnStyle}>
                     Approve
                   </button>
-                  <button onClick={() => handleVerify(ev.id, "rejected")} style={dangerBtnStyle}>
+                  <button onClick={() => handleVerify(ev.id, "rejected")} disabled={busy} style={dangerBtnStyle}>
                     Reject
                   </button>
                 </div>

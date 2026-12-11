@@ -3,11 +3,12 @@ from pathlib import Path
 from typing import Literal
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import require_api_key
 from app.db.models import Detection, MediaAsset, ModelVersion, VideoFrame
 from app.db.session import get_db
 
@@ -55,9 +56,12 @@ def _build_detector(payload: DetectionRunRequest):
     return RoadWatchDetector(weights_path=payload.weights_path, conf_threshold=payload.conf_threshold)
 
 
-@router.post("/run")
+@router.post("/run", dependencies=[Depends(require_api_key)])
 def run_detections(payload: DetectionRunRequest, db: Session = Depends(get_db)) -> dict:
-    media_uuid = uuid.UUID(payload.media_id)
+    try:
+        media_uuid = uuid.UUID(payload.media_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid media_id UUID")
     media = db.get(MediaAsset, media_uuid)
     if not media:
         raise HTTPException(status_code=404, detail="MediaAsset not found")
@@ -94,7 +98,7 @@ def run_detections(payload: DetectionRunRequest, db: Session = Depends(get_db)) 
 
 
 @router.get("")
-def list_detections(limit: int = 100, db: Session = Depends(get_db)) -> list[dict]:
+def list_detections(limit: int = Query(default=100, ge=1, le=500), db: Session = Depends(get_db)) -> list[dict]:
     rows = db.scalars(select(Detection).order_by(Detection.created_at.desc()).limit(limit)).all()
     return [
         {

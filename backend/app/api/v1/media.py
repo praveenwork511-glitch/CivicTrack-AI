@@ -5,7 +5,8 @@ import uuid
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from app.db.models import MediaAsset
+from app.core.security import require_api_key
+from app.db.models import Camera, MediaAsset
 from app.db.session import get_db
 
 router = APIRouter(prefix="/media", tags=["media"])
@@ -15,12 +16,20 @@ ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 UPLOAD_DIR = Path("storage/uploads")
 
 
-@router.post("/upload")
+@router.post("/upload", dependencies=[Depends(require_api_key)])
 def upload_media(
     file: UploadFile = File(...),
     camera_id: str | None = Form(default=None),
     db: Session = Depends(get_db),
 ) -> dict:
+    parsed_camera_id: uuid.UUID | None = None
+    if camera_id:
+        try:
+            parsed_camera_id = uuid.UUID(camera_id)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid camera_id UUID")
+        if not db.get(Camera, parsed_camera_id):
+            raise HTTPException(status_code=404, detail="Camera not found")
     ext = Path(file.filename or "").suffix.lower()
     if ext in ALLOWED_VIDEO_EXTS:
         media_type = "video"
@@ -38,7 +47,7 @@ def upload_media(
 
     asset = MediaAsset(
         id=asset_id,
-        camera_id=uuid.UUID(camera_id) if camera_id else None,
+        camera_id=parsed_camera_id,
         file_uri=str(dest_path),
         media_type=media_type,
     )
