@@ -1,0 +1,110 @@
+import sys
+from pathlib import Path
+from typing import Literal
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import Detection, MediaAsset, ModelVersion, VideoFrame
+from app.db.session import get_db
+
+# Ensure project root is importable for ai_engine
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from ai_engine.drainwatch.detector import DrainWatchDetector  # noqa: E402
+from ai_engine.roadwatch.detector import RoadWatchDetector  # noqa: E402
+from ai_engine.wastewatch.detector import WasteWatchDetector  # noqa: E402
+
+router = APIRouter(prefix="/detections", tags=["detections"])
+
+
+class DetectionRunRequest(BaseModel):
+    media_id: str
+    engine: Literal["roadwatch", "drainwatch", "wastewatch"] = "roadwatch"
+    weights_path: str = "yolov8n.pt"
+    conf_threshold: float = 0.25
+
+
+def _get_or_create_model_version(db: Session, engine_name: str, weights_path: str) -> ModelVersion:
+    existing = db.scalar(
+        select(ModelVersion).where(
+            ModelVersion.model_name == engine_name,
+            ModelVersion.artifact_uri == weights_path,
+        )
+    )
+    if existing:
+        return existing
+
+    mv = ModelVersion(model_name=engine_name, version="1.0.0", artifact_uri=weights_path)
+    db.add(mv)
+    db.commit()
+    db.refresh(mv)
+    return mv
+
+
+def _build_detector(payload: DetectionRunRequest):
+    if payload.engine == "drainwatch":
+        return DrainWatchDetector(weights_path=payload.weights_path)
+    if payload.engine == "wastewatch":
+        return WasteWatchDetector(weights_path=payload.weights_path, conf_threshold=payload.conf_threshold)
+    return RoadWatchDetector(weights_path=payload.weights_path, conf_threshold=payload.conf_threshold)
+
+
+@router.post("/run")
+def run_detections(payload: DetectionRunRequest, db: Session = Depends(get_db)) -> dict:
+    media_uuid = uuid.UUID(payload.media_id)
+    media = db.get(MediaAsset, media_uuid)
+    if not media:
+        raise HTTPException(status_code=404, detail="MediaAsset not found")
+
+    frames = db.scalars(select(VideoFrame).where(VideoFrame.media_id == media_uuid)).all()
+    if not frames:
+        raise HTTPException(status_code=400, detail="No extracted frames found for this media_id")
+
+    model_version = _get_or_create_model_version(db, payload.engine, payload.weights_path)
+    detector = _build_detector(payload)
+
+    created_count = 0
+    for frame in frames:
+        preds = detector.predict_frame(frame.frame_uri)
+        for pred in preds:
+            db.add(
+                Detection(
+                    frame_id=frame.id,
+                    model_id=model_version.id,
+                    damage_class=pred["damage_class"],
+                    confidence=pred["confidence"],
+                    bbox=pred["bbox"],
+                )
+            )
+            created_count += 1
+
+    db.commit()
+    return {
+        "media_id": str(media_uuid),
+        "frames_processed": len(frames),
+        "detections_created": created_count,
+        "model_version_id": str(model_version.id),
+    }
+
+
+@router.get("")
+def list_detections(limit: int = 100, db: Session = Depends(get_db)) -> list[dict]:
+    rows = db.scalars(select(Detection).order_by(Detection.created_at.desc()).limit(limit)).all()
+    return [
+        {
+            "id": str(d.id),
+            "frame_id": str(d.frame_id),
+            "model_id": str(d.model_id),
+            "damage_class": d.damage_class,
+            "confidence": d.confidence,
+            "bbox": d.bbox,
+            "created_at": d.created_at,
+        }
+        for d in rows
+    ]
