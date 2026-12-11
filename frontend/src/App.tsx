@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import City3D from "./components/City3D";
 
 type TabId = "command" | "lab" | "intelligence" | "verify" | "analytics";
 
@@ -130,91 +131,58 @@ export default function App() {
 
   const openEvents = events.filter((e) => e.status === "open").length;
   const verifiedEvents = events.filter((e) => e.status === "verified").length;
+  const criticalCount = events.filter((e) => e.priority >= 75).length;
+  const majorCount = events.filter((e) => e.priority >= 50 && e.priority < 75).length;
+  const minorCount = events.filter((e) => e.priority > 0 && e.priority < 50).length;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <header
+    <div style={{ display: "flex", minHeight: "100vh" }}>
+      {/* Left Operations Sidebar */}
+      <aside
         style={{
+          width: 220,
+          background: "rgba(5, 11, 24, 0.95)",
+          borderRight: "1px solid rgba(0, 217, 255, 0.18)",
+          padding: "1.25rem 0.9rem",
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "1rem",
-          padding: "1rem 1.5rem",
-          borderBottom: "1px solid rgba(0, 217, 255, 0.16)",
-          background: "rgba(5, 11, 24, 0.9)",
-          backdropFilter: "blur(10px)",
+          flexDirection: "column",
+          gap: "1.25rem",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
           <div
             style={{
-              width: 38,
-              height: 38,
-              borderRadius: 12,
-              background: "linear-gradient(135deg, #00d9ff, #1677ff)",
+              width: 36,
+              height: 36,
+              borderRadius: 10,
+              background: "linear-gradient(135deg, rgba(0, 217, 255, 0.2), rgba(22, 119, 255, 0.25))",
+              border: "1px solid rgba(0, 217, 255, 0.55)",
               display: "grid",
               placeItems: "center",
-              boxShadow: "0 0 18px rgba(0, 217, 255, 0.45)",
-              color: "#050b18",
-              fontWeight: 800,
-              fontSize: "1.1rem",
+              boxShadow: "0 0 14px rgba(0, 217, 255, 0.35)",
             }}
           >
-            📍
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+                fill="url(#pinGrad)"
+              />
+              <circle cx="12" cy="9" r="2.8" fill="#050b18" />
+              <defs>
+                <linearGradient id="pinGrad" x1="5" y1="2" x2="19" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#00f5c8" />
+                  <stop offset="1" stopColor="#00d9ff" />
+                </linearGradient>
+              </defs>
+            </svg>
           </div>
           <div>
-            <h1 style={{ margin: 0, fontSize: "1.2rem", color: "#eaf4ff", fontWeight: 700 }}>
-              CivicTrack AI
-            </h1>
-            <small style={{ color: "var(--text-muted)", fontSize: "0.78rem" }}>
-              Bengaluru Command Center
-            </small>
+            <div style={{ fontWeight: 700, fontSize: "0.98rem", color: "#eaf4ff" }}>CivicTrack AI</div>
+            <div style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Bengaluru IOC</div>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", fontSize: "0.82rem" }}>
-          <button
-            onClick={() => setReducedMotion((v) => !v)}
-            style={{
-              background: "transparent",
-              border: "1px solid rgba(0, 217, 255, 0.25)",
-              color: "var(--text-muted)",
-              borderRadius: 999,
-              padding: "0.25rem 0.65rem",
-              fontSize: "0.75rem",
-            }}
-          >
-            {reducedMotion ? "Motion: Reduced" : "Motion: Full"}
-          </button>
-          <span style={{ color: "var(--text-muted)" }}>{clock}</span>
-          <span
-            style={{
-              padding: "0.25rem 0.7rem",
-              borderRadius: 999,
-              background: health ? "rgba(0, 245, 200, 0.15)" : "rgba(255, 70, 90, 0.15)",
-              border: `1px solid ${health ? "rgba(0, 245, 200, 0.45)" : "rgba(255, 70, 90, 0.45)"}`,
-              color: health ? "var(--turquoise)" : "var(--red)",
-              fontWeight: 600,
-            }}
-          >
-            {health ? "● Live" : "● Offline"}
-          </span>
-        </div>
-      </header>
-
-      <div style={{ display: "flex", justifyContent: "center", padding: "0.9rem 1rem 0" }}>
-        <nav
-          style={{
-            display: "inline-flex",
-            gap: "0.35rem",
-            flexWrap: "wrap",
-            padding: "0.35rem",
-            borderRadius: 999,
-            background: "rgba(16, 29, 50, 0.75)",
-            border: "1px solid rgba(0, 217, 255, 0.22)",
-          }}
-        >
+        <nav style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
           {TABS.map((t) => {
             const active = tab === t.id;
             return (
@@ -222,13 +190,15 @@ export default function App() {
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 style={{
-                  padding: "0.45rem 1rem",
-                  borderRadius: 999,
-                  border: "none",
-                  background: active ? "linear-gradient(135deg, #00d9ff, #1677ff)" : "transparent",
-                  color: active ? "#050b18" : "var(--text-muted)",
-                  fontWeight: active ? 700 : 500,
-                  boxShadow: active ? "0 0 16px rgba(0, 217, 255, 0.35)" : "none",
+                  textAlign: "left",
+                  padding: "0.6rem 0.85rem",
+                  borderRadius: 10,
+                  border: "1px solid",
+                  borderColor: active ? "rgba(0, 217, 255, 0.55)" : "transparent",
+                  background: active ? "rgba(0, 217, 255, 0.14)" : "transparent",
+                  color: active ? "var(--cyan)" : "var(--text-muted)",
+                  fontWeight: active ? 600 : 500,
+                  fontSize: "0.85rem",
                 }}
               >
                 {t.label}
@@ -236,16 +206,86 @@ export default function App() {
             );
           })}
         </nav>
-      </div>
+      </aside>
 
-      <main style={{ padding: "1.5rem", maxWidth: 1240, width: "100%", margin: "0 auto", flex: 1 }}>
-        {tab === "command" && (
-          <div style={{ display: "grid", gap: "1.25rem" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem" }}>
-              <GaugeCard title="Active Events" value={events.length} color="#00d9ff" icon="🛣️" />
-              <GaugeCard title="AI Detections" value={detections.length} color="#00f5c8" icon="🧠" />
-              <GaugeCard title="Verified Events" value={verifiedEvents} color="#ffb020" icon="✓" />
-            </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+        <header
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            padding: "0.85rem 1.5rem",
+            borderBottom: "1px solid rgba(0, 217, 255, 0.16)",
+            background: "rgba(5, 11, 24, 0.85)",
+          }}
+        >
+          <div style={{ fontSize: "0.9rem", fontWeight: 600, color: "#eaf4ff" }}>
+            Bengaluru Smart City Integrated Operations Center
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", fontSize: "0.8rem" }}>
+            <button
+              onClick={() => setReducedMotion((v) => !v)}
+              style={{
+                background: "transparent",
+                border: "1px solid rgba(0, 217, 255, 0.25)",
+                color: "var(--text-muted)",
+                borderRadius: 999,
+                padding: "0.2rem 0.6rem",
+                fontSize: "0.75rem",
+              }}
+            >
+              {reducedMotion ? "Motion: Reduced" : "Motion: Full"}
+            </button>
+            <span style={{ color: "var(--text-muted)" }}>{clock}</span>
+            <span
+              style={{
+                padding: "0.2rem 0.65rem",
+                borderRadius: 999,
+                background: health ? "rgba(0, 245, 200, 0.15)" : "rgba(255, 70, 90, 0.15)",
+                border: `1px solid ${health ? "rgba(0, 245, 200, 0.45)" : "rgba(255, 70, 90, 0.45)"}`,
+                color: health ? "var(--turquoise)" : "var(--red)",
+                fontWeight: 600,
+              }}
+            >
+              {health ? "● System Stable" : "● Offline"}
+            </span>
+          </div>
+        </header>
+
+        <main style={{ padding: "1.25rem", maxWidth: 1280, width: "100%", margin: "0 auto", flex: 1 }}>
+          {tab === "command" && (
+            <div style={{ display: "grid", gap: "1rem" }}>
+              {/* Top IOC Grid: 3D City + Incident Severity Breakdown */}
+              <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "1rem" }}>
+                <section className="holo-panel" style={{ padding: "0.75rem" }}>
+                  <City3D reducedMotion={reducedMotion} />
+                </section>
+                <section className="holo-panel" style={{ padding: "1.1rem", display: "grid", gap: "0.75rem" }}>
+                  <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--cyan)" }}>
+                    Incident Severity Breakdown
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.6rem" }}>
+                    <div style={{ background: "rgba(255, 70, 90, 0.18)", border: "1px solid #ff465a", borderRadius: 10, padding: "0.75rem", textAlign: "center" }}>
+                      <div style={{ fontSize: "0.75rem", color: "#ff8a98" }}>Critical</div>
+                      <div style={{ fontSize: "1.6rem", fontWeight: 700 }}>{criticalCount}</div>
+                    </div>
+                    <div style={{ background: "rgba(255, 176, 32, 0.18)", border: "1px solid #ffb020", borderRadius: 10, padding: "0.75rem", textAlign: "center" }}>
+                      <div style={{ fontSize: "0.75rem", color: "#ffd27d" }}>Major</div>
+                      <div style={{ fontSize: "1.6rem", fontWeight: 700 }}>{majorCount}</div>
+                    </div>
+                    <div style={{ background: "rgba(0, 217, 255, 0.15)", border: "1px solid #00d9ff", borderRadius: 10, padding: "0.75rem", textAlign: "center" }}>
+                      <div style={{ fontSize: "0.75rem", color: "#7ceaff" }}>Minor</div>
+                      <div style={{ fontSize: "1.6rem", fontWeight: 700 }}>{minorCount}</div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem" }}>
+                <GaugeCard title="Active Events" value={events.length} color="#00d9ff" icon="🛣️" />
+                <GaugeCard title="AI Detections" value={detections.length} color="#00f5c8" icon="🧠" />
+                <GaugeCard title="Verified Events" value={verifiedEvents} color="#ffb020" icon="✓" />
+              </div>
 
             <section className="holo-panel" style={{ padding: "1.25rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
@@ -368,7 +408,8 @@ export default function App() {
             </p>
           </section>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
