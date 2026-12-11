@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface CivicEventMarker {
   id: string;
@@ -16,6 +16,10 @@ interface Props {
 
 export default function HolographicCity({ events, reducedMotion }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [zoom, setZoom] = useState<number>(1.0);
+  const [yaw, setYaw] = useState<number>(0.65);
+  const [dragging, setDragging] = useState<boolean>(false);
+  const lastX = useRef<number>(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -24,18 +28,26 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
     if (!ctx) return;
 
     let animId = 0;
-    let angle = 0.65;
-    let pulse = 0;
+    let sweep = 0;
+    let localYaw = yaw;
 
-    const buildings = Array.from({ length: 32 }, (_, i) => {
+    const particles = Array.from({ length: 45 }, (_, i) => ({
+      x: ((i * 73) % 700) - 350,
+      y: ((i * 41) % 180) + 10,
+      z: ((i * 97) % 300) - 150,
+      s: (i % 3) + 1,
+    }));
+
+    const buildings = Array.from({ length: 40 }, (_, i) => {
       const gx = (i % 8) - 3.5;
-      const gz = Math.floor(i / 8) - 1.5;
-      const centerBoost = Math.max(0, 35 - (Math.abs(gx) + Math.abs(gz)) * 7);
+      const gz = Math.floor(i / 8) - 2;
+      const dist = Math.hypot(gx, gz);
+      const skylineBoost = Math.max(0, 52 - dist * 13);
       return {
-        x: gx * 32,
-        z: gz * 34,
-        h: 24 + ((i * 23) % 45) + centerBoost,
-        r: 10 + (i % 3) * 2,
+        x: gx * 36,
+        z: gz * 36,
+        h: 18 + ((i * 29) % 42) + skylineBoost,
+        r: 11 + (i % 3) * 2,
       };
     });
 
@@ -45,45 +57,62 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
       ctx.clearRect(0, 0, w, h);
 
       const cx = w / 2;
-      const cy = h * 0.68;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
+      const cy = h * 0.7;
+      const cos = Math.cos(localYaw);
+      const sin = Math.sin(localYaw);
 
       const project = (x: number, y: number, z: number) => {
-        const rx = x * cos - z * sin;
-        const rz = x * sin + z * cos;
+        const rx = (x * cos - z * sin) * zoom;
+        const rz = (x * sin + z * cos) * zoom;
+        const perspective = 650 / (650 + rz * 0.45);
         return {
-          px: cx + rx,
-          py: cy + rz * 0.42 - y,
+          px: cx + rx * perspective,
+          py: cy + (rz * 0.38 - y * zoom) * perspective,
           rz,
         };
       };
 
-      // Glowing circular holographic pedestal
-      const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, 210);
-      grad.addColorStop(0, "rgba(0, 217, 255, 0.35)");
-      grad.addColorStop(0.55, "rgba(22, 119, 255, 0.16)");
+      // Deep radial glow base
+      const grad = ctx.createRadialGradient(cx, cy, 15, cx, cy, 260 * zoom);
+      grad.addColorStop(0, "rgba(0, 217, 255, 0.32)");
+      grad.addColorStop(0.5, "rgba(22, 119, 255, 0.14)");
       grad.addColorStop(1, "rgba(5, 11, 24, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 210, 88, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, 260 * zoom, 100 * zoom, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Concentric scanning rings
-      [195, 155, 115 + Math.sin(pulse) * 6].forEach((rad, idx) => {
-        ctx.strokeStyle = idx === 2 ? "rgba(0, 245, 200, 0.55)" : "rgba(0, 217, 255, 0.35)";
-        ctx.lineWidth = idx === 0 ? 2 : 1;
+      // Radar concentric rings + rotating sweep beam
+      [230, 175, 120, 65].forEach((rad, idx) => {
+        ctx.strokeStyle = idx === 0 ? "rgba(0, 217, 255, 0.45)" : "rgba(0, 245, 200, 0.22)";
+        ctx.lineWidth = idx === 0 ? 1.8 : 1;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rad, rad * 0.42, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, rad * zoom, rad * 0.38 * zoom, 0, 0, Math.PI * 2);
         ctx.stroke();
       });
 
-      // Sort buildings back-to-front by rotated depth
+      // Radar sweep line
+      const sx = cx + Math.cos(sweep) * 230 * zoom;
+      const sy = cy + Math.sin(sweep) * 230 * 0.38 * zoom;
+      ctx.strokeStyle = "rgba(0, 245, 200, 0.65)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(sx, sy);
+      ctx.stroke();
+
+      // Atmospheric floating particles
+      ctx.fillStyle = "rgba(0, 217, 255, 0.35)";
+      for (const p of particles) {
+        const pt = project(p.x, p.y, p.z);
+        ctx.fillRect(pt.px, pt.py, p.s, p.s);
+      }
+
+      // Sort buildings back-to-front
       const sorted = buildings
         .map((b) => ({ ...b, depth: project(b.x, 0, b.z).rz }))
         .sort((a, b) => a.depth - b.depth);
 
-      // Draw 3D extruded holographic prisms
       for (const b of sorted) {
         const p10 = project(b.x + b.r, 0, b.z - b.r);
         const p11 = project(b.x + b.r, 0, b.z + b.r);
@@ -95,11 +124,11 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
         const t01 = project(b.x - b.r, b.h, b.z + b.r);
 
         ctx.save();
-        ctx.shadowColor = "rgba(0, 217, 255, 0.6)";
+        ctx.shadowColor = "rgba(0, 217, 255, 0.5)";
         ctx.shadowBlur = 10;
 
-        // Top face
-        ctx.fillStyle = "rgba(0, 217, 255, 0.45)";
+        // Top
+        ctx.fillStyle = "rgba(0, 217, 255, 0.5)";
         ctx.beginPath();
         ctx.moveTo(t00.px, t00.py);
         ctx.lineTo(t10.px, t10.py);
@@ -108,7 +137,7 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
         ctx.closePath();
         ctx.fill();
 
-        // Front-left face
+        // Left face
         const faceGrad = ctx.createLinearGradient(0, t11.py, 0, p11.py);
         faceGrad.addColorStop(0, "rgba(0, 217, 255, 0.55)");
         faceGrad.addColorStop(1, "rgba(22, 119, 255, 0.12)");
@@ -121,8 +150,8 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
         ctx.closePath();
         ctx.fill();
 
-        // Front-right face
-        ctx.fillStyle = "rgba(22, 119, 255, 0.25)";
+        // Right face
+        ctx.fillStyle = "rgba(22, 119, 255, 0.28)";
         ctx.beginPath();
         ctx.moveTo(t11.px, t11.py);
         ctx.lineTo(t10.px, t10.py);
@@ -130,60 +159,107 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
         ctx.lineTo(p11.px, p11.py);
         ctx.closePath();
         ctx.fill();
-
-        ctx.strokeStyle = "rgba(0, 245, 200, 0.55)";
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
         ctx.restore();
       }
 
-      // Floating civic event markers
-      events.slice(0, 20).forEach((ev, idx) => {
-        const nx = Math.max(-110, Math.min(110, (ev.longitude - 77.5946) * 2000));
-        const nz = Math.max(-110, Math.min(110, (ev.latitude - 12.9716) * 2000));
-        const pos = project(nx, 55 + (idx % 3) * 12, nz);
+      // Pulsing vertical beacons for CivicEvents
+      events.slice(0, 25).forEach((ev, idx) => {
+        const nx = Math.max(-130, Math.min(130, (ev.longitude - 77.5946) * 2000));
+        const nz = Math.max(-130, Math.min(130, (ev.latitude - 12.9716) * 2000));
+        const base = project(nx, 0, nz);
+        const top = project(nx, 65 + (idx % 3) * 15, nz);
         const color = ev.priority >= 70 ? "#FF465A" : ev.priority >= 45 ? "#FFB020" : "#00F5C8";
 
         ctx.save();
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 12;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(pos.px, pos.py, 5, 0, Math.PI * 2);
+        ctx.moveTo(base.px, base.py);
+        ctx.lineTo(top.px, top.py);
+        ctx.stroke();
+
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
         ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(top.px, top.py, 5, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       });
 
-      if (!reducedMotion) {
-        angle += 0.0035;
-        pulse += 0.04;
+      if (!reducedMotion && !dragging) {
+        localYaw += 0.003;
+        sweep += 0.025;
         animId = requestAnimationFrame(render);
       }
     };
 
     render();
     return () => cancelAnimationFrame(animId);
-  }, [events, reducedMotion]);
+  }, [events, reducedMotion, zoom, yaw, dragging]);
 
   return (
-    <div style={{ position: "relative", width: "100%", height: 320 }}>
+    <div style={{ position: "relative", width: "100%", height: 340, userSelect: "none" }}>
       <canvas
         ref={canvasRef}
-        width={760}
-        height={320}
-        style={{ width: "100%", height: "100%", display: "block" }}
+        width={820}
+        height={340}
+        onMouseDown={(e) => {
+          setDragging(true);
+          lastX.current = e.clientX;
+        }}
+        onMouseMove={(e) => {
+          if (!dragging) return;
+          const dx = e.clientX - lastX.current;
+          lastX.current = e.clientX;
+          setYaw((y) => y + dx * 0.008);
+        }}
+        onMouseUp={() => setDragging(false)}
+        onMouseLeave={() => setDragging(false)}
+        style={{ width: "100%", height: "100%", display: "block", cursor: dragging ? "grabbing" : "grab" }}
       />
+
       <div
         style={{
           position: "absolute",
-          bottom: 8,
+          bottom: 10,
           left: 14,
+          right: 14,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
           fontSize: "0.75rem",
           color: "var(--text-muted)",
         }}
       >
-        3D Holographic Bengaluru Simulation • {events.length} Live Markers
+        <span>Drag to rotate • {events.length} Live Civic Beacons</span>
+        <div style={{ display: "flex", gap: "0.4rem" }}>
+          <button onClick={() => setZoom((z) => Math.min(1.5, z + 0.15))} style={hudBtn}>
+            +
+          </button>
+          <button onClick={() => setZoom((z) => Math.max(0.7, z - 0.15))} style={hudBtn}>
+            −
+          </button>
+          <button
+            onClick={() => {
+              setZoom(1.0);
+              setYaw(0.65);
+            }}
+            style={hudBtn}
+          >
+            Reset
+          </button>
+        </div>
       </div>
     </div>
   );
 }
+
+const hudBtn: React.CSSProperties = {
+  background: "rgba(16, 29, 50, 0.85)",
+  color: "#00d9ff",
+  border: "1px solid rgba(0, 217, 255, 0.35)",
+  borderRadius: 6,
+  padding: "0.2rem 0.55rem",
+  fontSize: "0.75rem",
+};
