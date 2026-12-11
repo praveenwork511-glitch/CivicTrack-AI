@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CivicTrack AI 2.0
 
 Autonomous Civic Intelligence & Infrastructure Monitoring Platform (first deployment target: **Bengaluru, Karnataka**).
@@ -36,3 +37,7 @@ Autonomous Civic Intelligence & Infrastructure Monitoring Platform (first deploy
 4. **Health Check**:
    - Backend: `http://localhost:8000/api/v1/health`
    - Frontend: `http://localhost:5173`
+=======
+# CivicTrack-AI
+CivicTrack-AI is an autonomous civic intelligence platform that uses AI, computer vision, geospatial analytics, and real-time data to detect and monitor potholes, road damage, waterlogging, and garbage. It identifies hotspots, tracks recurring issues, and supports evidence-based maintenance and smarter urban infrastructure management.
+>>>>>>> 15e13ffd580741228035e34ad1d380bb4281502c
