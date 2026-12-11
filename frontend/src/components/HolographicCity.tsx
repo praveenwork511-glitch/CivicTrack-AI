@@ -24,14 +24,20 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
     if (!ctx) return;
 
     let animId = 0;
-    let angle = 0.6;
+    let angle = 0.65;
+    let pulse = 0;
 
-    const buildings = Array.from({ length: 28 }, (_, i) => ({
-      x: ((i % 7) - 3) * 38,
-      z: (Math.floor(i / 7) - 1.5) * 42,
-      h: 22 + ((i * 19) % 58),
-      w: 18 + (i % 3) * 4,
-    }));
+    const buildings = Array.from({ length: 32 }, (_, i) => {
+      const gx = (i % 8) - 3.5;
+      const gz = Math.floor(i / 8) - 1.5;
+      const centerBoost = Math.max(0, 35 - (Math.abs(gx) + Math.abs(gz)) * 7);
+      return {
+        x: gx * 32,
+        z: gz * 34,
+        h: 24 + ((i * 23) % 45) + centerBoost,
+        r: 10 + (i % 3) * 2,
+      };
+    });
 
     const render = () => {
       const w = canvas.width;
@@ -39,7 +45,7 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
       ctx.clearRect(0, 0, w, h);
 
       const cx = w / 2;
-      const cy = h * 0.58;
+      const cy = h * 0.68;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
 
@@ -48,70 +54,109 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
         const rz = x * sin + z * cos;
         return {
           px: cx + rx,
-          py: cy + rz * 0.45 - y,
+          py: cy + rz * 0.42 - y,
+          rz,
         };
       };
 
-      // Holographic grid & scanning ring
-      ctx.strokeStyle = "rgba(0, 217, 255, 0.16)";
-      ctx.lineWidth = 1;
-      for (let g = -160; g <= 160; g += 40) {
-        const a = project(g, 0, -160);
-        const b = project(g, 0, 160);
-        ctx.beginPath();
-        ctx.moveTo(a.px, a.py);
-        ctx.lineTo(b.px, b.py);
-        ctx.stroke();
-
-        const c = project(-160, 0, g);
-        const d = project(160, 0, g);
-        ctx.beginPath();
-        ctx.moveTo(c.px, c.py);
-        ctx.lineTo(d.px, d.py);
-        ctx.stroke();
-      }
-
-      // Glowing road corridors
-      ctx.strokeStyle = "rgba(0, 245, 200, 0.55)";
-      ctx.lineWidth = 2;
-      const roadA = project(-150, 0, 0);
-      const roadB = project(150, 0, 0);
+      // Glowing circular holographic pedestal
+      const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, 210);
+      grad.addColorStop(0, "rgba(0, 217, 255, 0.35)");
+      grad.addColorStop(0.55, "rgba(22, 119, 255, 0.16)");
+      grad.addColorStop(1, "rgba(5, 11, 24, 0)");
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(roadA.px, roadA.py);
-      ctx.lineTo(roadB.px, roadB.py);
-      ctx.stroke();
+      ctx.ellipse(cx, cy, 210, 88, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Holographic buildings
-      for (const b of buildings) {
-        const base = project(b.x, 0, b.z);
-        const top = project(b.x, b.h, b.z);
-        ctx.fillStyle = "rgba(22, 119, 255, 0.18)";
-        ctx.strokeStyle = "rgba(0, 217, 255, 0.55)";
-        ctx.lineWidth = 1;
-        ctx.fillRect(top.px - b.w / 2, top.py, b.w, base.py - top.py);
-        ctx.strokeRect(top.px - b.w / 2, top.py, b.w, base.py - top.py);
+      // Concentric scanning rings
+      [195, 155, 115 + Math.sin(pulse) * 6].forEach((rad, idx) => {
+        ctx.strokeStyle = idx === 2 ? "rgba(0, 245, 200, 0.55)" : "rgba(0, 217, 255, 0.35)";
+        ctx.lineWidth = idx === 0 ? 2 : 1;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rad, rad * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Sort buildings back-to-front by rotated depth
+      const sorted = buildings
+        .map((b) => ({ ...b, depth: project(b.x, 0, b.z).rz }))
+        .sort((a, b) => a.depth - b.depth);
+
+      // Draw 3D extruded holographic prisms
+      for (const b of sorted) {
+        const p10 = project(b.x + b.r, 0, b.z - b.r);
+        const p11 = project(b.x + b.r, 0, b.z + b.r);
+        const p01 = project(b.x - b.r, 0, b.z + b.r);
+
+        const t00 = project(b.x - b.r, b.h, b.z - b.r);
+        const t10 = project(b.x + b.r, b.h, b.z - b.r);
+        const t11 = project(b.x + b.r, b.h, b.z + b.r);
+        const t01 = project(b.x - b.r, b.h, b.z + b.r);
+
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 217, 255, 0.6)";
+        ctx.shadowBlur = 10;
+
+        // Top face
+        ctx.fillStyle = "rgba(0, 217, 255, 0.45)";
+        ctx.beginPath();
+        ctx.moveTo(t00.px, t00.py);
+        ctx.lineTo(t10.px, t10.py);
+        ctx.lineTo(t11.px, t11.py);
+        ctx.lineTo(t01.px, t01.py);
+        ctx.closePath();
+        ctx.fill();
+
+        // Front-left face
+        const faceGrad = ctx.createLinearGradient(0, t11.py, 0, p11.py);
+        faceGrad.addColorStop(0, "rgba(0, 217, 255, 0.55)");
+        faceGrad.addColorStop(1, "rgba(22, 119, 255, 0.12)");
+        ctx.fillStyle = faceGrad;
+        ctx.beginPath();
+        ctx.moveTo(t01.px, t01.py);
+        ctx.lineTo(t11.px, t11.py);
+        ctx.lineTo(p11.px, p11.py);
+        ctx.lineTo(p01.px, p01.py);
+        ctx.closePath();
+        ctx.fill();
+
+        // Front-right face
+        ctx.fillStyle = "rgba(22, 119, 255, 0.25)";
+        ctx.beginPath();
+        ctx.moveTo(t11.px, t11.py);
+        ctx.lineTo(t10.px, t10.py);
+        ctx.lineTo(p10.px, p10.py);
+        ctx.lineTo(p11.px, p11.py);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(0, 245, 200, 0.55)";
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.restore();
       }
 
-      // Floating civic event markers (mapped around Bengaluru center 12.9716, 77.5946)
+      // Floating civic event markers
       events.slice(0, 20).forEach((ev, idx) => {
-        const nx = Math.max(-120, Math.min(120, (ev.longitude - 77.5946) * 2000));
-        const nz = Math.max(-120, Math.min(120, (ev.latitude - 12.9716) * 2000));
-        const pos = project(nx, 45 + (idx % 3) * 10, nz);
+        const nx = Math.max(-110, Math.min(110, (ev.longitude - 77.5946) * 2000));
+        const nz = Math.max(-110, Math.min(110, (ev.latitude - 12.9716) * 2000));
+        const pos = project(nx, 55 + (idx % 3) * 12, nz);
         const color = ev.priority >= 70 ? "#FF465A" : ev.priority >= 45 ? "#FFB020" : "#00F5C8";
 
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
         ctx.beginPath();
         ctx.arc(pos.px, pos.py, 5, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(pos.px, pos.py, 10, 0, Math.PI * 2);
-        ctx.strokeStyle = color;
-        ctx.stroke();
+        ctx.restore();
       });
 
       if (!reducedMotion) {
-        angle += 0.004;
+        angle += 0.0035;
+        pulse += 0.04;
         animId = requestAnimationFrame(render);
       }
     };
@@ -131,13 +176,13 @@ export default function HolographicCity({ events, reducedMotion }: Props) {
       <div
         style={{
           position: "absolute",
-          bottom: 10,
+          bottom: 8,
           left: 14,
           fontSize: "0.75rem",
           color: "var(--text-muted)",
         }}
       >
-        Stylized 3D Bengaluru Holographic Simulation • {events.length} Live Markers
+        3D Holographic Bengaluru Simulation • {events.length} Live Markers
       </div>
     </div>
   );
