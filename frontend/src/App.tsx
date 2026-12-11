@@ -142,92 +142,112 @@ export default function App() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: "1rem",
-          padding: "0.9rem 1.5rem",
-          borderBottom: "1px solid rgba(0, 217, 255, 0.2)",
-          background: "rgba(11, 20, 38, 0.85)",
+          padding: "1rem 1.5rem",
+          borderBottom: "1px solid rgba(0, 217, 255, 0.16)",
+          background: "rgba(5, 11, 24, 0.9)",
           backdropFilter: "blur(10px)",
         }}
       >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <span style={{ color: "var(--cyan)", fontSize: "1.1rem" }}>◈</span>
-            <h1 style={{ margin: 0, fontSize: "1.15rem", letterSpacing: "0.06em", color: "var(--cyan)" }}>
-              CIVICTRACK AI 2.0
-            </h1>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <div
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 12,
+              background: "linear-gradient(135deg, #00d9ff, #1677ff)",
+              display: "grid",
+              placeItems: "center",
+              boxShadow: "0 0 18px rgba(0, 217, 255, 0.45)",
+              color: "#050b18",
+              fontWeight: 800,
+              fontSize: "1.1rem",
+            }}
+          >
+            📍
           </div>
-          <small style={{ color: "var(--text-muted)", letterSpacing: "0.05em", fontSize: "0.72rem" }}>
-            BENGALURU AUTONOMOUS CIVIC INTELLIGENCE CENTER
-          </small>
+          <div>
+            <h1 style={{ margin: 0, fontSize: "1.2rem", color: "#eaf4ff", fontWeight: 700 }}>
+              CivicTrack AI
+            </h1>
+            <small style={{ color: "var(--text-muted)", fontSize: "0.78rem" }}>
+              Bengaluru Command Center
+            </small>
+          </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", fontSize: "0.82rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", fontSize: "0.82rem" }}>
           <button
             onClick={() => setReducedMotion((v) => !v)}
             style={{
               background: "transparent",
-              border: "1px solid rgba(0, 217, 255, 0.3)",
+              border: "1px solid rgba(0, 217, 255, 0.25)",
               color: "var(--text-muted)",
-              borderRadius: 6,
-              padding: "0.25rem 0.6rem",
+              borderRadius: 999,
+              padding: "0.25rem 0.65rem",
               fontSize: "0.75rem",
             }}
           >
             {reducedMotion ? "Motion: Reduced" : "Motion: Full"}
           </button>
           <span style={{ color: "var(--text-muted)" }}>{clock}</span>
-          <span style={{ color: health ? "var(--turquoise)" : "var(--red)", fontWeight: 600 }}>
-            {health ? `● ${health.service} ${health.version}` : "● Backend Offline"}
+          <span
+            style={{
+              padding: "0.25rem 0.7rem",
+              borderRadius: 999,
+              background: health ? "rgba(0, 245, 200, 0.15)" : "rgba(255, 70, 90, 0.15)",
+              border: `1px solid ${health ? "rgba(0, 245, 200, 0.45)" : "rgba(255, 70, 90, 0.45)"}`,
+              color: health ? "var(--turquoise)" : "var(--red)",
+              fontWeight: 600,
+            }}
+          >
+            {health ? "● Live" : "● Offline"}
           </span>
         </div>
       </header>
 
-      <nav
-        style={{
-          display: "flex",
-          gap: "0.5rem",
-          flexWrap: "wrap",
-          padding: "0.75rem 1.5rem",
-          borderBottom: "1px solid rgba(0, 217, 255, 0.14)",
-          background: "rgba(5, 11, 24, 0.85)",
-        }}
-      >
-        {TABS.map((t) => {
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              style={{
-                padding: "0.45rem 0.95rem",
-                borderRadius: 8,
-                border: "1px solid",
-                borderColor: active ? "var(--cyan)" : "rgba(145, 169, 197, 0.2)",
-                background: active ? "rgba(0, 217, 255, 0.14)" : "transparent",
-                color: active ? "var(--cyan)" : "var(--text-muted)",
-                boxShadow: active ? "0 0 12px rgba(0, 217, 255, 0.2)" : "none",
-              }}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </nav>
+      <div style={{ display: "flex", justifyContent: "center", padding: "0.9rem 1rem 0" }}>
+        <nav
+          style={{
+            display: "inline-flex",
+            gap: "0.35rem",
+            flexWrap: "wrap",
+            padding: "0.35rem",
+            borderRadius: 999,
+            background: "rgba(16, 29, 50, 0.75)",
+            border: "1px solid rgba(0, 217, 255, 0.22)",
+          }}
+        >
+          {TABS.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                style={{
+                  padding: "0.45rem 1rem",
+                  borderRadius: 999,
+                  border: "none",
+                  background: active ? "linear-gradient(135deg, #00d9ff, #1677ff)" : "transparent",
+                  color: active ? "#050b18" : "var(--text-muted)",
+                  fontWeight: active ? 700 : 500,
+                  boxShadow: active ? "0 0 16px rgba(0, 217, 255, 0.35)" : "none",
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
 
       <main style={{ padding: "1.5rem", maxWidth: 1240, width: "100%", margin: "0 auto", flex: 1 }}>
         {tab === "command" && (
           <div style={{ display: "grid", gap: "1.25rem" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "1rem" }}>
-              <KpiCard title="Active Civic Events" value={events.length} accent="var(--cyan)" />
-              <KpiCard title="Total AI Detections" value={detections.length} accent="var(--blue)" />
-              <KpiCard title="Verified Events" value={verifiedEvents} accent="var(--turquoise)" />
-              <KpiCard title="Open Maintenance Tasks" value={openEvents} accent="var(--amber)" />
-            </div>
-
             <section className="holo-panel" style={{ padding: "1.25rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-                <h2 style={{ margin: 0, fontSize: "1rem", color: "var(--cyan)" }}>
-                  Bengaluru Spatial Command View
-                </h2>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+                <span style={{ fontSize: "0.85rem", color: "var(--cyan)", fontWeight: 600 }}>
+                  Bengaluru Holographic View
+                </span>
                 <div style={{ display: "flex", gap: "0.5rem" }}>
                   <button
                     onClick={() => setCityView("3d")}
@@ -265,6 +285,12 @@ export default function App() {
                 </div>
               )}
             </section>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem" }}>
+              <GaugeCard title="Active Events" value={events.length} color="#00d9ff" icon="🛣️" />
+              <GaugeCard title="AI Detections" value={detections.length} color="#00f5c8" icon="🧠" />
+              <GaugeCard title="Verified Events" value={verifiedEvents} color="#ffb020" icon="✓" />
+            </div>
 
             <section className="holo-panel" style={{ padding: "1.25rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
@@ -392,11 +418,48 @@ export default function App() {
   );
 }
 
-function KpiCard({ title, value, accent }: { title: string; value: number; accent: string }) {
+function GaugeCard({
+  title,
+  value,
+  color,
+  icon,
+}: {
+  title: string;
+  value: number;
+  color: string;
+  icon: string;
+}) {
   return (
-    <div className="holo-panel kpi-card" style={{ padding: "1.1rem" }}>
-      <div style={{ color: "var(--text-muted)", fontSize: "0.82rem" }}>{title}</div>
-      <div style={{ fontSize: "1.9rem", fontWeight: 700, marginTop: "0.3rem", color: accent }}>{value}</div>
+    <div
+      className="holo-panel kpi-card"
+      style={{
+        padding: "1.25rem",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        textAlign: "center",
+      }}
+    >
+      <div
+        style={{
+          width: 72,
+          height: 72,
+          borderRadius: "50%",
+          border: `4px solid ${color}`,
+          boxShadow: `0 0 18px ${color}55`,
+          display: "grid",
+          placeItems: "center",
+          fontSize: "1.5rem",
+          marginBottom: "0.65rem",
+          background: "rgba(5, 11, 24, 0.7)",
+        }}
+      >
+        {icon}
+      </div>
+      <div style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>{title}</div>
+      <div style={{ fontSize: "1.9rem", fontWeight: 700, marginTop: "0.2rem", color: "#eaf4ff" }}>
+        {value}
+      </div>
     </div>
   );
 }
