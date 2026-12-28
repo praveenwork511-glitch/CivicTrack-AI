@@ -4,25 +4,233 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CivicTrack AI</title>
-<meta name="claude:search" content="A 3D scrolling smart city operations dashboard for Bengaluru. Scroll to fly a camera over a night-time city while moving through command, detection, intelligence, verification and analytics views. Sample incidents light up beacons on the map.">
 <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,300..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="civictrack.css">
+<style>
+:root{color-scheme:dark;--bg:#0a1022;--panel:rgba(17,26,52,.9);--line:#27365f;--ink:#eef2ff;--mute:#9aa8cc;--cyan:#3be0e8;--Critical:#ff5470;--High:#ff914d;--Medium:#ffc94d;--Low:#5b9dff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*:before,*:after{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Anek Latin",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+header{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 20px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+header b{font-size:20px;margin-right:auto}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+nav a{color:var(--mute);text-decoration:none;padding:4px 8px;border-bottom:2px solid transparent;white-space:nowrap}
+nav a.on{color:var(--cyan);border-color:var(--cyan)}
+button,select,input,textarea{font:inherit;color:var(--ink);background:#14204a;border:1px solid var(--line);border-radius:6px;padding:6px 10px;max-width:100%}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{position:relative;z-index:1;perspective:1200px;pointer-events:none}
+section{min-height:100vh;display:flex;align-items:center;padding:130px 5vw 40px}
+section:nth-child(even){justify-content:flex-end}
+.p{pointer-events:auto;width:min(580px,100%);background:var(--panel);border:1px solid var(--line);border-radius:4px 28px;padding:26px}
+h1,h2{font-stretch:120%;line-height:1.1;margin:0 0 10px;font-size:clamp(28px,4vw,40px)}
+h3{margin:20px 0 6px;font-size:19px}
+p{color:var(--mute);margin:0 0 12px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.row div{border-top:3px solid var(--c,var(--line));padding-top:4px;color:var(--mute)}
+.row strong{display:block;font-size:32px;color:var(--ink);font-variant-numeric:tabular-nums}
+.f{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+label{display:grid;gap:2px;font-size:14px;color:var(--mute);flex:1 1 140px}
+ul{list-style:none;padding:0;margin:8px 0;max-height:220px;overflow:auto}
+li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+li small{display:block;color:var(--mute)}
+li button{flex:none;align-self:center}
+.bar{height:8px;background:var(--cyan);min-width:2px}
+.msg{min-height:1.5em;color:var(--cyan);overflow-wrap:anywhere}
+summary{cursor:pointer;color:var(--mute);margin-top:12px}
+@media(max-width:520px){.row{grid-template-columns:repeat(2,1fr)}.p{padding:18px}}
+</style>
 </head>
 <body>
 <header><b>CivicTrack AI</b>
 <nav><a href="#command">Command center</a><a href="#lab">AI detection lab</a><a href="#intel">Civic intelligence</a><a href="#verify">Verification</a><a href="#analytics">Analytics</a></nav>
-<button id="motion">Motion: full</button><span id="clock"></span><span style="color:var(--Critical)">● Offline</span></header>
+<button id="motion"></button><span id="clock"></span><span id="status" role="status" style="color:var(--Critical)">● Offline</span></header>
 <main>
-<section id="command"><div class="p"><h1>Bengaluru operations center</h1><p>Scroll to fly across the city.</p>
+<section id="command"><div class="p"><h1>Bengaluru operations center</h1><p>Scroll to fly across the city. Select a beacon or an event to see its details.</p>
 <div class="row" id="sev"></div><div class="row" id="totals"></div>
-<select id="filter" aria-label="Category"><option>All categories</option><option>Roads</option><option>Waste</option><option>Water</option></select>
-<ul id="feed"></ul></div></section>
-<section id="lab"><div class="p"><h2>AI detection lab</h2><p>No detection model is connected. Add sample incidents to see the map and counts respond.</p><button id="add">Add sample incident</button> <button id="clear">Clear samples</button><p id="last" style="margin:14px 0 0" aria-live="polite"></p></div></section>
-<section id="intel"><div class="p"><h2>Civic intelligence</h2><p>Incidents by category.</p><div id="cats"></div></div></section>
-<section id="verify"><div class="p"><h2>Verification and maintenance</h2><p>Confirm each report before sending a crew.</p><ul id="queue"></ul></div></section>
-<section id="analytics"><div class="p"><h2>Analytics and reports</h2><p id="report"></p></div></section>
+<div class="f"><select id="fc" aria-label="Category"></select><select id="fs" aria-label="Severity"></select><select id="ft" aria-label="Status"></select><button id="refresh">Refresh</button></div>
+<p class="msg" id="loadmsg" aria-live="polite">Connecting…</p>
+<ul id="feed"></ul>
+<details><summary>Connection settings</summary><div class="f"><label>API base URL<input id="base"></label><label>API key, if required<input id="key" type="password" autocomplete="off"></label><button id="connect">Connect</button></div></details></div></section>
+
+<section id="lab"><div class="p"><h2>AI detection lab</h2><p>Upload an image or video up to 50 MB and run a detection engine on it.</p>
+<form id="upload"><div class="f"><label>Media file<input type="file" name="file" required accept=".jpg,.png,.webp,.mp4,.avi,.mov,.mkv"></label><label>Camera<select name="camera_id" id="camsel"></select></label></div>
+<div class="f"><label>Engine<select name="engine"><option value="roadwatch">RoadWatch</option><option value="drainwatch">DrainWatch</option><option value="wastewatch">WasteWatch</option></select></label><label>Frames per second<input name="fps" type="number" value="1" min="0.1" step="0.1" required></label></div>
+<button>Upload and process</button></form>
+<p class="msg" id="jobmsg" aria-live="polite"></p>
+<h3>Latest detections</h3><ul id="dets"></ul></div></section>
+
+<section id="intel"><div class="p"><h2>Civic intelligence</h2><p>Add a location to a detection. Detections within the cluster radius merge into one event.</p>
+<form id="ingest"><div class="f"><label>Detection ID<input name="detection_id" required></label><label>Severity, 0 to 100<input name="severity" type="number" min="0" max="100" value="75" required></label></div>
+<div class="f"><label>Latitude<input name="latitude" type="number" step="any" min="-90" max="90" value="12.9716" required></label><label>Longitude<input name="longitude" type="number" step="any" min="-180" max="180" value="77.5946" required></label><label>Cluster radius, metres<input name="cluster_radius_meters" type="number" min="1" value="25" required></label></div>
+<button>Add observation</button></form><p class="msg" id="ingmsg" aria-live="polite"></p>
+<p>Priority = 0.30S + 0.25R + 0.20C + 0.15T + 0.10H, calculated by the server.</p>
+<h3>Cameras</h3><ul id="cams"></ul>
+<details><summary>Register a camera</summary><p>Enter the fields your backend expects as JSON. The integration notes don't list them.</p><form id="camform"><textarea name="json" rows="4" style="width:100%" aria-label="Camera JSON" required>{}</textarea><button>Register camera</button></form><p class="msg" id="cammsg" aria-live="polite"></p></details></div></section>
+
+<section id="verify"><div class="p"><h2>Verification and maintenance</h2><p>Select an event, then approve, assign or resolve it.</p>
+<ul id="queue"></ul><div id="detail"><p>No event selected.</p></div>
+<div class="f"><label>Your name<input id="actor" value="Bengaluru Ops Admin"></label><label>Crew<input id="crew" value="BBMP Road Crew"></label></div>
+<label>Notes<input id="notes"></label>
+<div class="f"><button data-act="approved">Approve</button><button data-act="rejected">Reject</button><button data-act="assign">Assign crew</button><button data-act="resolve">Resolve</button></div><p class="msg" id="actmsg" aria-live="polite"></p></div></section>
+
+<section id="analytics"><div class="p"><h2>Analytics and reports</h2><div id="report"></div><h3>Priority hotspots</h3><ul id="hot"></ul></div></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="civictrack.js"></script>
+<script>
+const $=id=>document.getElementById(id),RENDER='https://civictrack-api-6y6n.onrender.com/api/v1';
+const SEV=['Critical','High','Medium','Low'],COL={Critical:0xff5470,High:0xff914d,Medium:0xffc94d,Low:0x5b9dff};
+const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const when=v=>v?new Date(v).toLocaleString():'—';
+// Severity bands are a frontend assumption; change them to match the backend.
+const band=v=>{if(v==null||v==='')return 'Unrated';if(isNaN(v))return String(v)[0].toUpperCase()+String(v).slice(1).toLowerCase();return v>=75?'Critical':v>=50?'High':v>=25?'Medium':'Low'};
+let base=['localhost','127.0.0.1',''].includes(location.hostname)?RENDER:'/api/v1',key='';
+let ev=[],geo=[],sel=null,beacons,full=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+async function api(path,opt={}){
+ const h={};if(key)h['X-API-Key']=key;
+ if(opt.json!==undefined){h['Content-Type']='application/json';opt.body=JSON.stringify(opt.json);opt.method='POST'}
+ const r=await fetch(base+path,{...opt,headers:h}),t=await r.text();
+ let d;try{d=t?JSON.parse(t):{}}catch{throw Error(`Response from ${path} was not JSON (HTTP ${r.status})`)}
+ if(!r.ok)throw Error(r.status===401||r.status===403?'Access refused. Check the API key.':`HTTP ${r.status}: ${typeof d.detail==='string'?d.detail:JSON.stringify(d.detail||d)}`);
+ return d;
+}
+async function health(){
+ let ok=false;try{ok=(await api('/health')).status==='ok'}catch{}
+ $('status').textContent=ok?'● Online':'● Offline';$('status').style.color=ok?'#5ee6a0':'var(--Critical)';return ok;
+}
+const empty=t=>`<li><span>${t}</span></li>`;
+async function part(id,path,draw){
+ try{draw(await api(path))}catch(e){$(id).innerHTML=empty('Could not load. '+esc(e.message))}
+}
+const item=e=>`<li><span>${esc(e.category)}<small>${esc((+e.latitude).toFixed(4))}, ${esc((+e.longitude).toFixed(4))} · ${esc(e.status)} · ${esc(when(e.created_at))}</small></span><span style="color:var(--${esc(band(e.severity))},var(--mute))">${esc(band(e.severity))}</span><button data-event="${esc(e.id)}">Open</button></li>`;
+const stat=(l,v,c)=>`<div style="--c:${c||''}">${l}<strong>${v}</strong></div>`;
+
+function options(id,all,vals){const s=$(id),old=s.value;s.innerHTML=`<option value="">${all}</option>`+[...new Set(vals)].filter(Boolean).map(v=>`<option>${esc(v)}</option>`).join('');s.value=old;if(s.selectedIndex<0)s.value=''}
+function render(){
+ const list=ev.filter(e=>(!$('fc').value||e.category===$('fc').value)&&(!$('fs').value||band(e.severity)===$('fs').value)&&(!$('ft').value||e.status===$('ft').value));
+ $('feed').innerHTML=list.map(item).join('')||empty(ev.length?'No events match these filters.':'No events yet. Process media, then add an observation.');
+ $('queue').innerHTML=ev.filter(e=>!/resolved|rejected/i.test(e.status)).map(item).join('')||empty('No open events.');
+}
+async function loadEvents(){
+ try{
+  ev=await api('/events?limit=100');
+  options('fc','All categories',ev.map(e=>e.category));options('fs','All severities',ev.map(e=>band(e.severity)));options('ft','All statuses',ev.map(e=>e.status));
+  $('sev').innerHTML=SEV.map(s=>stat(s,ev.filter(e=>band(e.severity)===s&&!/resolved|rejected/i.test(e.status)).length,`var(--${s})`)).join('');
+  render();$('loadmsg').textContent=`Updated ${new Date().toLocaleTimeString()}. Severity counts cover open events among the latest 100.`;
+ }catch(e){$('loadmsg').textContent='Could not load events. '+e.message;return}
+ try{geo=(await api('/events/map')).features||[];draw()}catch(e){$('loadmsg').textContent+=' Map data failed: '+e.message}
+}
+function loadRest(){
+ part('report','/analytics/summary',d=>{
+  const st=d.by_status||{},resolved=Object.entries(st).filter(([k])=>/resolved/i.test(k)).reduce((a,[,v])=>a+v,0);
+  $('totals').innerHTML=stat('Total events',esc(d.total_events))+stat('Detections',esc(d.total_detections))+stat('Resolved',resolved);
+  const chart=(title,o={})=>{const r=Object.entries(o),max=Math.max(1,...r.map(x=>x[1]));return `<h3>${title}</h3>`+(r.map(([k,v])=>`<p>${esc(k)}: ${esc(v)}<span class="bar" style="display:block;width:${v/max*100}%"></span></p>`).join('')||'<p>No data yet.</p>')};
+  $('report').innerHTML=chart('By category',d.by_category)+chart('By status',st);
+ });
+ part('hot','/analytics/hotspots?limit=20',d=>$('hot').innerHTML=d.map(item).join('')||empty('No hotspots yet.'));
+ part('dets','/detections?limit=100',d=>$('dets').innerHTML=d.map(x=>`<li><span>${esc(x.damage_class)}, ${Math.round(x.confidence*(x.confidence<=1?100:1))}% confidence<small>${esc(x.id)} · ${esc(when(x.created_at))}</small></span><button data-det="${esc(x.id)}">Locate</button></li>`).join('')||empty('No detections yet.'));
+ part('cams','/cameras',d=>{
+  $('cams').innerHTML=d.map(c=>`<li><span>${esc(c.name||c.id)}<small>${esc(c.id)}</small></span></li>`).join('')||empty('No cameras registered.');
+  const v=$('camsel').value;$('camsel').innerHTML='<option value="">No camera</option>'+d.map(c=>`<option value="${esc(c.id)}">${esc(c.name||c.id)}</option>`).join('');$('camsel').value=v;
+ });
+}
+const loadAll=async()=>{await health();await loadEvents();loadRest()};
+
+async function openEvent(id,scroll=true){
+ sel=null;$('detail').innerHTML='<p>Loading event…</p>';if(scroll)$('verify').scrollIntoView();
+ try{const e=await api('/events/'+encodeURIComponent(id));sel=e.id;
+  $('detail').innerHTML=`<h3>${esc(e.category)}, ${esc(band(e.severity))}</h3><p>Status: ${esc(e.status)}<br>Location: ${esc(e.latitude)}, ${esc(e.longitude)}<br>Priority: ${esc(e.priority)} · Confidence: ${esc(e.confidence)} · Observations: ${esc(e.observation_count)}<br>Created: ${esc(when(e.created_at))}<br><small>${esc(e.id)}</small></p>`;
+ }catch(x){$('detail').innerHTML=`<p>Could not load the event. ${esc(x.message)}</p>`}
+}
+async function busy(btn,msg,fn){
+ btn.disabled=true;try{await fn()}catch(e){$(msg).textContent=e.message}btn.disabled=false;
+}
+$('upload').onsubmit=x=>{x.preventDefault();const f=x.target;busy(f.querySelector('button'),'jobmsg',async()=>{
+ const file=f.file.files[0],say=t=>$('jobmsg').textContent=t;
+ if(file.size>50*1024*1024)throw Error('That file is over 50 MB. Choose a smaller one.');
+ const body=new FormData();body.append('file',file);if(f.camera_id.value)body.append('camera_id',f.camera_id.value);
+ say('Uploading…');const m=await api('/media/upload',{method:'POST',body});
+ say('Processing…');let j=await api('/jobs',{json:{media_id:m.id,sample_fps:+f.fps.value,engine:f.engine.value,run_inline:true}});
+ const id=j.id,done=()=>j.completed_at||j.error_message||/complete|success|fail|error|done/i.test(j.status);
+ j=await api('/jobs/'+id);
+ for(let i=0;i<150&&!done();i++){say(`Job ${j.status}…`);await new Promise(r=>setTimeout(r,2000));j=await api('/jobs/'+id)}
+ if(j.error_message||/fail|error/i.test(j.status))throw Error('Processing failed: '+(j.error_message||j.status));
+ say(done()?'Processing finished. See the latest detections below.':`Still processing after 5 minutes. Job ID: ${id}`);loadRest();
+})};
+$('ingest').onsubmit=x=>{x.preventDefault();const f=x.target;busy(f.querySelector('button'),'ingmsg',async()=>{
+ const d=Object.fromEntries(new FormData(f));for(const k in d)if(k!=='detection_id')d[k]=+d[k];
+ await api('/events/ingest-observation',{json:d});$('ingmsg').textContent='Observation added.';await loadAll();
+})};
+$('camform').onsubmit=x=>{x.preventDefault();const f=x.target;busy(f.querySelector('button'),'cammsg',async()=>{
+ await api('/cameras',{json:JSON.parse(f.json.value)});$('cammsg').textContent='Camera registered.';loadRest();
+})};
+document.addEventListener('click',x=>{
+ const b=x.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.event)openEvent(d.event);
+ if(d.det){$('ingest').detection_id.value=d.det;$('intel').scrollIntoView()}
+ if(d.act){
+  if(!sel){$('actmsg').textContent='Open an event first.';return}
+  const id=sel,path='/events/'+encodeURIComponent(id),actor=$('actor').value,notes=$('notes').value;
+  busy(b,'actmsg',async()=>{
+   if(d.act==='resolve')await api(path+'/resolve',{method:'POST'});
+   else if(d.act==='assign')await api(path+'/assign',{json:{assigned_to:$('crew').value,actor,notes}});
+   else await api(path+'/verify',{json:{reviewer_name:actor,decision:d.act,notes}});
+   $('actmsg').textContent='Saved.';await openEvent(id,false);await loadAll();
+  });
+ }
+});
+['fc','fs','ft'].forEach(i=>$(i).onchange=render);
+options('fc','All categories',[]);options('fs','All severities',[]);options('ft','All statuses',[]);
+$('base').value=base;
+$('connect').onclick=()=>{base=$('base').value.replace(/\/+$/,'');key=$('key').value;loadAll()};
+$('refresh').onclick=loadAll;
+
+const label=()=>$('motion').textContent='Motion: '+(full?'full':'reduced');$('motion').onclick=()=>{full=!full;label()};label();
+setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString(),1000);
+setInterval(()=>{if(!document.hidden)loadAll()},30000);
+
+let R,cam,scene;
+try{
+ R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1022);scene.fog=new THREE.Fog(0x0a1022,35,110);
+ cam=new THREE.PerspectiveCamera(50,1,.1,300);
+ scene.add(new THREE.HemisphereLight(0x8fa8ff,0x10152e,.9),new THREE.GridHelper(120,40,0x27365f,0x1a2547));
+ const box=new THREE.BoxGeometry(1,1,1),edge=new THREE.EdgesGeometry(box),mat=new THREE.MeshLambertMaterial({color:0x1c2a58}),lm=new THREE.LineBasicMaterial({color:0x3a5aa8});
+ for(let x=-30;x<=30;x+=4)for(let z=-30;z<=30;z+=4){if(Math.abs(x)<3||Math.random()<.2)continue;const m=new THREE.Mesh(box,mat),h=1+Math.random()**3*9;m.scale.set(2.4,h,2.4);m.position.set(x,h/2,z);m.add(new THREE.LineSegments(edge,lm));scene.add(m)}
+ beacons=new THREE.Group();scene.add(beacons);
+ const ray=new THREE.Raycaster();
+ R.domElement.onclick=x=>{ray.setFromCamera({x:x.clientX/innerWidth*2-1,y:1-x.clientY/innerHeight*2},cam);const hit=ray.intersectObjects(beacons.children)[0];if(hit)openEvent(hit.object.userData.id)};
+}catch(e){R=null}
+function draw(){
+ if(!beacons)return;
+ beacons.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});beacons.clear();
+ const clamp=v=>Math.max(-55,Math.min(55,v));
+ geo.forEach(f=>{
+  if(f.geometry?.type!=='Point')return;
+  const [lon,lat]=f.geometry.coordinates,id=f.properties?.id??f.properties?.event_id??f.id,e={...f.properties,...ev.find(e=>e.id===id)},s=band(e.severity),h={Critical:18,High:14,Medium:11}[s]||8;
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,h,8),new THREE.MeshBasicMaterial({color:/resolved/i.test(e.status)?0x5ee6a0:COL[s]||0x9aa8cc}));
+  m.position.set(clamp((lon-77.5946)*180),h/2,clamp((12.9716-lat)*180));m.userData.id=id;beacons.add(m);
+ });
+}
+const V=a=>new THREE.Vector3(...a),secs=[...document.querySelectorAll('section')],links=[...document.querySelectorAll('nav a')];
+const path=R&&new THREE.CatmullRomCurve3([[38,34,48],[4,9,34],[-30,16,12],[-14,6,-24],[2,70,8]].map(V));
+let t=0;
+function frame(){
+ const max=document.documentElement.scrollHeight-innerHeight,p=Math.min(1,Math.max(0,scrollY/(max||1)));
+ t=full?t+(p-t)*.07:p;
+ let cur=0;
+ secs.forEach((s,i)=>{const r=s.getBoundingClientRect(),c=s.firstElementChild;
+  // Panels stay flat while their section fills the screen, so tall forms remain readable.
+  const k=Math.max(-1,Math.min(1,(r.top>0?r.top:r.bottom<innerHeight?r.bottom-innerHeight:0)/innerHeight));
+  if(r.top<innerHeight/2)cur=i;
+  c.style.transform=full&&k?`translateZ(${-Math.abs(k)*220}px) rotateX(${k*18}deg)`:'none';c.style.opacity=full?1-Math.abs(k)*.6:1});
+ links.forEach((a,i)=>a.classList.toggle('on',i===cur));
+ if(R){const c=R.domElement;if(c.width!==Math.floor(innerWidth*R.getPixelRatio())||c.height!==Math.floor(innerHeight*R.getPixelRatio())){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+  cam.position.copy(path.getPoint(full?t:0));cam.lookAt(0,2,0);R.render(scene,cam)}
+ requestAnimationFrame(frame);
+}
+frame();loadAll();
+</script>
 </body>
 </html>
