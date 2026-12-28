@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CivicTrack AI</title>
+<meta name="claude:search" content="A 3D scrolling smart city operations dashboard for Bengaluru. Scroll to fly a camera over a night-time city while moving through command, detection, intelligence, verification and analytics views. Sample incidents light up beacons on the map.">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="civictrack.css">
+</head>
+<body>
+<header><b>CivicTrack AI</b>
+<nav><a href="#command">Command center</a><a href="#lab">AI detection lab</a><a href="#intel">Civic intelligence</a><a href="#verify">Verification</a><a href="#analytics">Analytics</a></nav>
+<button id="motion">Motion: full</button><span id="clock"></span><span style="color:var(--Critical)">● Offline</span></header>
+<main>
+<section id="command"><div class="p"><h1>Bengaluru operations center</h1><p>Scroll to fly across the city.</p>
+<div class="row" id="sev"></div><div class="row" id="totals"></div>
+<select id="filter" aria-label="Category"><option>All categories</option><option>Roads</option><option>Waste</option><option>Water</option></select>
+<ul id="feed"></ul></div></section>
+<section id="lab"><div class="p"><h2>AI detection lab</h2><p>No detection model is connected. Add sample incidents to see the map and counts respond.</p><button id="add">Add sample incident</button> <button id="clear">Clear samples</button><p id="last" style="margin:14px 0 0" aria-live="polite"></p></div></section>
+<section id="intel"><div class="p"><h2>Civic intelligence</h2><p>Incidents by category.</p><div id="cats"></div></div></section>
+<section id="verify"><div class="p"><h2>Verification and maintenance</h2><p>Confirm each report before sending a crew.</p><ul id="queue"></ul></div></section>
+<section id="analytics"><div class="p"><h2>Analytics and reports</h2><p id="report"></p></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="civictrack.js"></script>
+</body>
+</html>

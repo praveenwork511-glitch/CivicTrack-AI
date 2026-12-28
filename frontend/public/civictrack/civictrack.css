@@ -1,0 +1,24 @@
+:root{color-scheme:dark;--bg:#0a1022;--panel:rgba(17,26,52,.82);--line:#27365f;--ink:#eef2ff;--mute:#9aa8cc;--cyan:#3be0e8;--Critical:#ff5470;--Major:#ffb547;--Minor:#3be0e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*:before,*:after{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Anek Latin",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+header{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 24px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+header b{font-size:20px;margin-right:auto}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+nav a{color:var(--mute);text-decoration:none;padding:4px 10px;border-bottom:2px solid transparent;white-space:nowrap}
+nav a.on{color:var(--cyan);border-color:var(--cyan)}
+button,select{font:inherit;color:var(--ink);background:#14204a;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{position:relative;z-index:1;perspective:1200px}
+section{min-height:100vh;display:flex;align-items:center;padding:110px 5vw 40px}
+section:nth-child(even){justify-content:flex-end}
+.p{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:4px 28px 4px 28px;padding:28px;will-change:transform,opacity}
+h1,h2{font-stretch:120%;line-height:1.1;margin:0 0 10px;font-size:clamp(28px,4vw,42px)}
+p{color:var(--mute);margin:0 0 18px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.row div{border-top:3px solid var(--c,var(--line));padding-top:6px;color:var(--mute)}
+.row strong{display:block;font-size:40px;color:var(--ink);font-variant-numeric:tabular-nums}
+ul{list-style:none;padding:0;margin:14px 0 0;max-height:190px;overflow:auto}
+li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.bar{height:10px;background:var(--c);width:0;min-width:2px;transition:width .5s}

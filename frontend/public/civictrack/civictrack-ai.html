@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CivicTrack AI</title>
+<meta name="claude:search" content="A 3D scrolling smart city operations dashboard for Bengaluru. Scroll to fly a camera over a night-time city while moving through command, detection, intelligence, verification and analytics views. Sample incidents light up beacons on the map.">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,300..700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a1022;--panel:rgba(17,26,52,.82);--line:#27365f;--ink:#eef2ff;--mute:#9aa8cc;--cyan:#3be0e8;--Critical:#ff5470;--Major:#ffb547;--Minor:#3be0e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*:before,*:after{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Anek Latin",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+header{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 24px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+header b{font-size:20px;margin-right:auto}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+nav a{color:var(--mute);text-decoration:none;padding:4px 10px;border-bottom:2px solid transparent;white-space:nowrap}
+nav a.on{color:var(--cyan);border-color:var(--cyan)}
+button,select{font:inherit;color:var(--ink);background:#14204a;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{position:relative;z-index:1;perspective:1200px}
+section{min-height:100vh;display:flex;align-items:center;padding:110px 5vw 40px}
+section:nth-child(even){justify-content:flex-end}
+.p{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:4px 28px 4px 28px;padding:28px;will-change:transform,opacity}
+h1,h2{font-stretch:120%;line-height:1.1;margin:0 0 10px;font-size:clamp(28px,4vw,42px)}
+p{color:var(--mute);margin:0 0 18px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.row div{border-top:3px solid var(--c,var(--line));padding-top:6px;color:var(--mute)}
+.row strong{display:block;font-size:40px;color:var(--ink);font-variant-numeric:tabular-nums}
+ul{list-style:none;padding:0;margin:14px 0 0;max-height:190px;overflow:auto}
+li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.bar{height:10px;background:var(--c);width:0;min-width:2px;transition:width .5s}
+</style>
+</head>
+<body>
+<header><b>CivicTrack AI</b>
+<nav><a href="#command">Command center</a><a href="#lab">AI detection lab</a><a href="#intel">Civic intelligence</a><a href="#verify">Verification</a><a href="#analytics">Analytics</a></nav>
+<button id="motion">Motion: full</button><span id="clock"></span><span style="color:var(--Critical)">● Offline</span></header>
+<main>
+<section id="command"><div class="p"><h1>Bengaluru operations center</h1><p>Scroll to fly across the city.</p>
+<div class="row" id="sev"></div><div class="row" id="totals"></div>
+<select id="filter" aria-label="Category"><option>All categories</option><option>Roads</option><option>Waste</option><option>Water</option></select>
+<ul id="feed"></ul></div></section>
+<section id="lab"><div class="p"><h2>AI detection lab</h2><p>No detection model is connected. Add sample incidents to see the map and counts respond.</p><button id="add">Add sample incident</button> <button id="clear">Clear samples</button><p id="last" style="margin:14px 0 0" aria-live="polite"></p></div></section>
+<section id="intel"><div class="p"><h2>Civic intelligence</h2><p>Incidents by category.</p><div id="cats"></div></div></section>
+<section id="verify"><div class="p"><h2>Verification and maintenance</h2><p>Confirm each report before sending a crew.</p><ul id="queue"></ul></div></section>
+<section id="analytics"><div class="p"><h2>Analytics and reports</h2><p id="report"></p></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),SEV=['Critical','Major','Minor'],CAT=['Roads','Waste','Water'],COL={Critical:0xff5470,Major:0xffb547,Minor:0x3be0e8};
+const AREA=['Koramangala','Indiranagar','Whitefield','Hebbal','Jayanagar','Yeshwanthpur'];
+let ev=[],n=0,scene,beacons,full=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const count=f=>ev.filter(f).length,stat=(l,v,c)=>`<div style="--c:${c||''}">${l}<strong>${v}</strong></div>`;
+function render(){
+ $('sev').innerHTML=SEV.map(s=>stat(s,count(e=>e.s===s),`var(--${s})`)).join('');
+ $('totals').innerHTML=stat('Active events',count(e=>!e.v))+stat('Sample detections',ev.length)+stat('Verified events',count(e=>e.v));
+ const f=$('filter').value,list=ev.filter(e=>f==='All categories'||e.c===f);
+ $('feed').innerHTML=list.map(e=>`<li><span>${e.c} issue, ${e.a}</span><span style="color:var(--${e.s})">${e.s}</span></li>`).join('')||'<li>No events yet. Add one in the AI detection lab.</li>';
+ $('queue').innerHTML=ev.filter(e=>!e.v).map(e=>`<li><span>${e.c} issue, ${e.a}</span><button data-id="${e.id}">Verify</button></li>`).join('')||'<li>Nothing waiting for verification.</li>';
+ $('cats').innerHTML=CAT.map(c=>{const k=count(e=>e.c===c);return `<div style="--c:var(--cyan);margin:12px 0">${c}: ${k}<div class="bar" style="width:${ev.length?k/ev.length*100:0}%"></div></div>`}).join('');
+ $('report').textContent=ev.length?`${ev.length} sample incidents, ${count(e=>e.v)} verified (${Math.round(count(e=>e.v)/ev.length*100)}%).`:'No data to report yet.';
+ if(beacons){beacons.clear();ev.forEach(e=>{const h=e.s==='Critical'?16:e.s==='Major'?11:7,m=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,h,8),new THREE.MeshBasicMaterial({color:e.v?0x7dffa8:COL[e.s]}));m.position.set(e.x,h/2,e.z);beacons.add(m)})}
+}
+$('add').onclick=()=>{const r=a=>a[Math.random()*a.length|0],e={id:++n,s:r(SEV),c:r(CAT),a:r(AREA),x:(Math.random()-.5)*50,z:(Math.random()-.5)*50};ev.unshift(e);render();$('last').textContent=`Added: ${e.s.toLowerCase()} ${e.c.toLowerCase()} issue in ${e.a}.`};
+$('clear').onclick=()=>{ev=[];$('last').textContent='';render()};
+$('queue').onclick=x=>{const e=ev.find(e=>e.id==x.target.dataset.id);if(e){e.v=true;render()}};
+$('filter').onchange=render;
+const label=()=>$('motion').textContent='Motion: '+(full?'full':'reduced');$('motion').onclick=()=>{full=!full;label()};label();
+setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString(),1000);
+let R,cam;
+try{
+ R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1022);scene.fog=new THREE.Fog(0x0a1022,35,110);
+ cam=new THREE.PerspectiveCamera(50,1,.1,300);
+ scene.add(new THREE.HemisphereLight(0x8fa8ff,0x10152e,.9),new THREE.GridHelper(120,40,0x27365f,0x1a2547));
+ const box=new THREE.BoxGeometry(1,1,1),edge=new THREE.EdgesGeometry(box),mat=new THREE.MeshLambertMaterial({color:0x1c2a58}),lm=new THREE.LineBasicMaterial({color:0x3a5aa8});
+ for(let x=-30;x<=30;x+=4)for(let z=-30;z<=30;z+=4){if(Math.abs(x)<3||Math.random()<.2)continue;const m=new THREE.Mesh(box,mat),h=1+Math.random()**3*9;m.scale.set(2.4,h,2.4);m.position.set(x,h/2,z);m.add(new THREE.LineSegments(edge,lm));scene.add(m)}
+ beacons=new THREE.Group();scene.add(beacons);
+}catch(e){R=null}
+const V=(a)=>new THREE.Vector3(...a),secs=[...document.querySelectorAll('section')],links=[...document.querySelectorAll('nav a')];
+const path=R&&new THREE.CatmullRomCurve3([[38,34,48],[4,9,34],[-30,16,12],[-14,6,-24],[2,70,8]].map(V));
+let t=0;
+function frame(){
+ const max=document.documentElement.scrollHeight-innerHeight,p=Math.min(1,Math.max(0,scrollY/(max||1)));
+ t=full?t+(p-t)*.07:p;
+ let cur=0;
+ secs.forEach((s,i)=>{const d=s.getBoundingClientRect().top/innerHeight,c=s.firstElementChild,k=Math.max(-1,Math.min(1,d));if(Math.abs(d)<.5)cur=i;
+  c.style.transform=full?`translateZ(${-Math.abs(k)*220}px) rotateX(${k*18}deg)`:'none';c.style.opacity=full?1-Math.abs(k)*.6:1});
+ links.forEach((a,i)=>a.classList.toggle('on',i===cur));
+ if(R){const c=R.domElement;if(c.width!==Math.floor(innerWidth*R.getPixelRatio())||c.height!==Math.floor(innerHeight*R.getPixelRatio())){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+  cam.position.copy(path.getPoint(full?t:0));cam.lookAt(0,2,0);R.render(scene,cam)}
+ requestAnimationFrame(frame);
+}
+render();frame();
+</script>
+</body>
+</html>
