@@ -141,9 +141,24 @@ export default function App() {
   const minorCount = events.filter((e) => e.priority > 0 && e.priority < 50).length;
 
   const scrollTilt = reducedMotion ? 0 : Math.min(8, scrollY * 0.02);
+  const scrollScale = reducedMotion ? 1 : Math.max(0.95, 1 - scrollY * 0.00015);
+  const scrollProgress = Math.min(100, (scrollY / 600) * 100);
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", position: "relative" }}>
+      {/* Scroll Progress Bar */}
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          height: 3,
+          width: `${scrollProgress}%`,
+          background: "linear-gradient(90deg, #38bdf8, #2dd4bf)",
+          zIndex: 50,
+          transition: "width 0.08s linear",
+        }}
+      />
       {/* Ambient Smart-City Background Video */}
       <video
         autoPlay
@@ -311,7 +326,15 @@ export default function App() {
                 </div>
               </section>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                  gap: "1rem",
+                  transform: `perspective(1100px) scale(${scrollScale}) translateZ(${reducedMotion ? 0 : Math.min(24, scrollY * 0.05)}px)`,
+                  transition: "transform 0.1s ease-out",
+                }}
+              >
                 <GaugeCard title="Active Events" value={events.length} color="#38bdf8" />
                 <GaugeCard title="AI Detections" value={detections.length} color="#2dd4bf" />
                 <GaugeCard title="Verified Events" value={verifiedEvents} color="#f59e0b" />
