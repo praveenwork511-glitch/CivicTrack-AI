@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import Background3D from "./components/Background3D";
 import City3D from "./components/City3D";
-import Icon3D from "./components/Icon3D";
 
 type TabId = "command" | "lab" | "intelligence" | "verify" | "analytics";
 
@@ -54,6 +52,7 @@ export default function App() {
   const [engine, setEngine] = useState<"roadwatch" | "drainwatch" | "wastewatch">("roadwatch");
   const [labStatus, setLabStatus] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
+  const [scrollY, setScrollY] = useState<number>(0);
 
   const refreshData = () => {
     fetch("/api/v1/health")
@@ -75,7 +74,12 @@ export default function App() {
   useEffect(() => {
     refreshData();
     const timer = setInterval(() => setClock(new Date().toLocaleTimeString()), 1000);
-    return () => clearInterval(timer);
+    const onScroll = () => setScrollY(window.scrollY);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   const handleUploadAndRun = async () => {
@@ -137,21 +141,39 @@ export default function App() {
   const majorCount = events.filter((e) => e.priority >= 50 && e.priority < 75).length;
   const minorCount = events.filter((e) => e.priority > 0 && e.priority < 50).length;
 
+  const scrollTilt = reducedMotion ? 0 : Math.min(8, scrollY * 0.02);
+
   return (
     <div style={{ display: "flex", minHeight: "100vh", position: "relative" }}>
-      <Background3D reducedMotion={reducedMotion} />
+      {/* Ambient Smart-City Background Video */}
+      <video
+        autoPlay
+        muted
+        loop
+        playsInline
+        style={{
+          position: "fixed",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          zIndex: 0,
+          opacity: 0.18,
+          pointerEvents: "none",
+        }}
+      >
+        <source src="https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-city-traffic-at-night-11-large.mp4" type="video/mp4" />
+      </video>
       {/* Left Operations Sidebar */}
       <aside
         style={{
           width: 220,
-          background: "rgba(5, 11, 24, 0.88)",
-          backdropFilter: "blur(12px)",
-          borderRight: "1px solid rgba(0, 217, 255, 0.18)",
+          background: "#0b1120",
+          borderRight: "1px solid #1e293b",
           padding: "1.25rem 0.9rem",
           display: "flex",
           flexDirection: "column",
           gap: "1.25rem",
-          zIndex: 2,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
@@ -261,7 +283,15 @@ export default function App() {
           {tab === "command" && (
             <div style={{ display: "grid", gap: "1rem" }}>
               {/* Top IOC Grid: 3D City + Incident Severity Breakdown */}
-              <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "1rem" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1.2fr 1fr",
+                  gap: "1rem",
+                  transform: `perspective(1100px) rotateX(${scrollTilt}deg)`,
+                  transition: "transform 0.1s ease-out",
+                }}
+              >
                 <section className="holo-panel" style={{ padding: "0.75rem" }}>
                   <City3D reducedMotion={reducedMotion} />
                 </section>
@@ -287,9 +317,9 @@ export default function App() {
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem" }}>
-                <GaugeCard title="Active Events" value={events.length} color="#00d9ff" icon="🛣️" />
-                <GaugeCard title="AI Detections" value={detections.length} color="#00f5c8" icon="🧠" />
-                <GaugeCard title="Verified Events" value={verifiedEvents} color="#ffb020" icon="✓" />
+                <GaugeCard title="Active Events" value={events.length} color="#38bdf8" />
+                <GaugeCard title="AI Detections" value={detections.length} color="#2dd4bf" />
+                <GaugeCard title="Verified Events" value={verifiedEvents} color="#f59e0b" />
               </div>
 
             <section className="holo-panel" style={{ padding: "1.25rem" }}>
@@ -325,10 +355,7 @@ export default function App() {
 
         {tab === "lab" && (
           <section className="holo-panel" style={{ padding: "1.25rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
-              <Icon3D symbol="🔬" color="#00d9ff" />
-              <h2 style={{ margin: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>AI Detection Laboratory</h2>
-            </div>
+            <h2 style={{ marginTop: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>AI Detection Laboratory</h2>
             <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
               <input
                 type="file"
@@ -361,10 +388,7 @@ export default function App() {
 
         {tab === "intelligence" && (
           <section className="holo-panel" style={{ padding: "1.25rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
-              <Icon3D symbol="🛰️" color="#00f5c8" />
-              <h2 style={{ margin: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>Civic Intelligence Center</h2>
-            </div>
+            <h2 style={{ marginTop: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>Civic Intelligence Center</h2>
             {events.length === 0 ? (
               <p style={{ color: "var(--text-muted)" }}>No clustered civic events yet.</p>
             ) : (
@@ -385,12 +409,9 @@ export default function App() {
 
         {tab === "verify" && (
           <section className="holo-panel" style={{ padding: "1.25rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
-              <Icon3D symbol="🛡️" color="#ffb020" />
-              <h2 style={{ margin: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>
-                Verification &amp; Maintenance
-              </h2>
-            </div>
+            <h2 style={{ marginTop: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>
+              Verification &amp; Maintenance
+            </h2>
             {events.length === 0 ? (
               <p style={{ color: "var(--text-muted)" }}>No events pending human verification.</p>
             ) : (
@@ -415,10 +436,7 @@ export default function App() {
 
         {tab === "analytics" && (
           <section className="holo-panel" style={{ padding: "1.25rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
-              <Icon3D symbol="📊" color="#1677ff" />
-              <h2 style={{ margin: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>Analytics &amp; Reports</h2>
-            </div>
+            <h2 style={{ marginTop: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>Analytics &amp; Reports</h2>
             <p style={{ color: "var(--text-muted)" }}>
               Total Events: {events.length} • Open: {openEvents} • Verified: {verifiedEvents} • Rejected:{" "}
               {events.filter((e) => e.status === "rejected").length}
@@ -435,42 +453,21 @@ function GaugeCard({
   title,
   value,
   color,
-  icon,
 }: {
   title: string;
   value: number;
   color: string;
-  icon: string;
 }) {
   return (
     <div
-      className="holo-panel kpi-card"
+      className="holo-panel"
       style={{
-        padding: "1.25rem",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        textAlign: "center",
+        padding: "1.15rem",
+        borderLeft: `3px solid ${color}`,
       }}
     >
-      <div
-        style={{
-          width: 72,
-          height: 72,
-          borderRadius: "50%",
-          border: `4px solid ${color}`,
-          boxShadow: `0 0 18px ${color}55`,
-          display: "grid",
-          placeItems: "center",
-          fontSize: "1.5rem",
-          marginBottom: "0.65rem",
-          background: "rgba(5, 11, 24, 0.7)",
-        }}
-      >
-        {icon}
-      </div>
-      <div style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>{title}</div>
-      <div style={{ fontSize: "1.9rem", fontWeight: 700, marginTop: "0.2rem", color: "#eaf4ff" }}>
+      <div style={{ color: "var(--text-muted)", fontSize: "0.82rem", fontWeight: 500 }}>{title}</div>
+      <div style={{ fontSize: "1.85rem", fontWeight: 700, marginTop: "0.35rem", color: "#f8fafc" }}>
         {value}
       </div>
     </div>
