@@ -24,10 +24,17 @@ from ai_engine.wastewatch.detector import WasteWatchDetector  # noqa: E402
 router = APIRouter(prefix="/detections", tags=["detections"])
 
 
+APPROVED_MODELS = {
+    "roadwatch-v1": "yolov8n.pt",
+    "drainwatch-v1": "heuristic-hsv-v1",
+    "wastewatch-v1": "yolov8n.pt",
+}
+
+
 class DetectionRunRequest(BaseModel):
     media_id: str
     engine: Literal["roadwatch", "drainwatch", "wastewatch"] = "roadwatch"
-    weights_path: str = "yolov8n.pt"
+    model_id: str | None = None
     conf_threshold: float = 0.25
 
 
@@ -48,12 +55,20 @@ def _get_or_create_model_version(db: Session, engine_name: str, weights_path: st
     return mv
 
 
+def _resolve_weights(payload: DetectionRunRequest) -> str:
+    key = payload.model_id or f"{payload.engine}-v1"
+    if key not in APPROVED_MODELS:
+        raise HTTPException(status_code=400, detail=f"Unknown or unapproved model_id: {key}")
+    return APPROVED_MODELS[key]
+
+
 def _build_detector(payload: DetectionRunRequest):
+    weights = _resolve_weights(payload)
     if payload.engine == "drainwatch":
-        return DrainWatchDetector(weights_path=payload.weights_path)
+        return DrainWatchDetector(weights_path=weights)
     if payload.engine == "wastewatch":
-        return WasteWatchDetector(weights_path=payload.weights_path, conf_threshold=payload.conf_threshold)
-    return RoadWatchDetector(weights_path=payload.weights_path, conf_threshold=payload.conf_threshold)
+        return WasteWatchDetector(weights_path=weights, conf_threshold=payload.conf_threshold)
+    return RoadWatchDetector(weights_path=weights, conf_threshold=payload.conf_threshold)
 
 
 @router.post("/run", dependencies=[Depends(require_api_key)])
@@ -70,7 +85,8 @@ def run_detections(payload: DetectionRunRequest, db: Session = Depends(get_db)) 
     if not frames:
         raise HTTPException(status_code=400, detail="No extracted frames found for this media_id")
 
-    model_version = _get_or_create_model_version(db, payload.engine, payload.weights_path)
+    weights = _resolve_weights(payload)
+    model_version = _get_or_create_model_version(db, payload.engine, weights)
     detector = _build_detector(payload)
 
     created_count = 0

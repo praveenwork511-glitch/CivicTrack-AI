@@ -1,3 +1,4 @@
+from typing import Literal
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
@@ -15,6 +16,7 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 class JobCreate(BaseModel):
     media_id: str
     sample_fps: float = Field(default=1.0, gt=0.0, le=30.0)
+    engine: Literal["roadwatch", "drainwatch", "wastewatch"] = "roadwatch"
     run_inline: bool = True
 
 
@@ -38,14 +40,14 @@ def start_processing_job(
     db.refresh(job)
 
     if payload.run_inline:
-        background_tasks.add_task(process_media_job, str(job.id), sample_fps=payload.sample_fps)
+        background_tasks.add_task(process_media_job, str(job.id), sample_fps=payload.sample_fps, engine=payload.engine)
     else:
-        process_media_job.delay(str(job.id), sample_fps=payload.sample_fps)
+        process_media_job.delay(str(job.id), sample_fps=payload.sample_fps, engine=payload.engine)
 
     return {"id": str(job.id), "media_id": str(job.media_id), "status": job.status}
 
 
-@router.get("/{job_id}")
+@router.get("/{job_id}", dependencies=[Depends(require_api_key)])
 def get_job_status(job_id: str, db: Session = Depends(get_db)) -> dict:
     try:
         job_uuid = uuid.UUID(job_id)

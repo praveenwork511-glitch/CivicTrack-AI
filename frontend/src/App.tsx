@@ -102,14 +102,30 @@ export default function App() {
       const jobRes = await fetch("/api/v1/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ media_id: media.id, sample_fps: 1.0, run_inline: true }),
+        body: JSON.stringify({ media_id: media.id, sample_fps: 1.0, engine, run_inline: true }),
       });
       if (!jobRes.ok) {
         setLabStatus(`Job creation failed (${jobRes.status})`);
         return;
       }
+      const job = await jobRes.json();
+      setLabStatus(`Processing ${engine} inference (Job ${job.id})...`);
 
-      setLabStatus(`Frame extraction queued for ${media.id}. Engine selected: ${engine}.`);
+      for (let i = 0; i < 15; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const stRes = await fetch(`/api/v1/jobs/${job.id}`);
+        if (!stRes.ok) break;
+        const st = await stRes.json();
+        if (st.status === "completed") {
+          setLabStatus(`Completed ${engine} inference for ${media.id}.`);
+          refreshData();
+          return;
+        }
+        if (st.status === "failed") {
+          setLabStatus(`Job failed: ${st.error_message || "Unknown error"}`);
+          return;
+        }
+      }
       refreshData();
     } catch (err) {
       setLabStatus(`Error: ${err instanceof Error ? err.message : "Network error"}`);

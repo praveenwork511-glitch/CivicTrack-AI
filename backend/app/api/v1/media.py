@@ -14,6 +14,22 @@ router = APIRouter(prefix="/media", tags=["media"])
 ALLOWED_VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv"}
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 UPLOAD_DIR = Path("storage/uploads")
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 MB
+
+
+def _validate_magic_bytes(header: bytes, media_type: str) -> bool:
+    if media_type == "image":
+        return (
+            header.startswith(b"\xff\xd8\xff")  # JPEG
+            or header.startswith(b"\x89PNG\r\n\x1a\n")  # PNG
+            or (header.startswith(b"RIFF") and b"WEBP" in header[:16])  # WEBP
+        )
+    # Video: MP4/MOV (ftyp), AVI (RIFF...AVI), MKV (EBML)
+    return (
+        b"ftyp" in header[:16]
+        or (header.startswith(b"RIFF") and b"AVI" in header[:16])
+        or header.startswith(b"\x1a\x45\xdf\xa3")
+    )
 
 
 @router.post("/upload", dependencies=[Depends(require_api_key)])
@@ -42,8 +58,22 @@ def upload_media(
     asset_id = uuid.uuid4()
     dest_path = UPLOAD_DIR / f"{asset_id}{ext}"
 
-    with dest_path.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    total_bytes = 0
+    first_chunk = True
+    try:
+        with dest_path.open("wb") as buffer:
+            while chunk := file.file.read(1024 * 1024):
+                if first_chunk:
+                    if not _validate_magic_bytes(chunk[:32], media_type):
+                        raise HTTPException(status_code=400, detail="File content does not match declared media type")
+                    first_chunk = False
+                total_bytes += len(chunk)
+                if total_bytes > MAX_UPLOAD_BYTES:
+                    raise HTTPException(status_code=413, detail="File exceeds 50 MB upload limit")
+                buffer.write(chunk)
+    except HTTPException:
+        dest_path.unlink(missing_ok=True)
+        raise
 
     asset = MediaAsset(
         id=asset_id,
