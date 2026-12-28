@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import CinematicLanding from "./components/CinematicLanding";
+import LaunchCommandCenter from "./components/LaunchCommandCenter";
 
 type TabId = "command" | "lab" | "intelligence" | "verify" | "analytics";
 
@@ -163,7 +163,24 @@ export default function App() {
   const scrollProgress = Math.min(100, (scrollY / 600) * 100);
 
   if (showLanding) {
-    return <CinematicLanding onEnterApp={() => setShowLanding(false)} reducedMotion={reducedMotion} />;
+    return (
+      <LaunchCommandCenter
+        events={events}
+        detectionsCount={detections.length}
+        verifiedEvents={verifiedEvents}
+        criticalCount={criticalCount}
+        majorCount={majorCount}
+        minorCount={minorCount}
+        healthOnline={Boolean(health)}
+        clock={clock}
+        reducedMotion={reducedMotion}
+        onToggleMotion={() => setReducedMotion((v) => !v)}
+        onNavigate={(targetTab) => {
+          setTab(targetTab);
+          setShowLanding(false);
+        }}
+      />
+    );
   }
 
   return (

@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import require_api_key
-from app.db.models import AuditLog, CivicEvent, Detection, EventObservation, Observation, Verification
+from app.db.models import AuditLog, CivicEvent, Detection, EventObservation, MaintenanceTask, Observation, Verification
 from app.db.session import get_db
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
@@ -212,3 +212,44 @@ def verify_event(event_id: str, payload: VerifyEventRequest, db: Session = Depen
     )
     db.commit()
     return {"event_id": str(event.id), "status": event.status, "decision": payload.decision}
+
+
+class AssignTaskRequest(BaseModel):
+    assigned_to: str = Field(min_length=1, max_length=120)
+    actor: str = "Bengaluru Ops Admin"
+    notes: str | None = None
+
+
+@router.post("/{event_id}/assign", dependencies=[Depends(require_api_key)])
+def assign_event(event_id: str, payload: AssignTaskRequest, db: Session = Depends(get_db)) -> dict:
+    try:
+        event_uuid = uuid.UUID(event_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid event_id UUID")
+    event = db.get(CivicEvent, event_uuid)
+    if not event:
+        raise HTTPException(status_code=404, detail="CivicEvent not found")
+
+    task = MaintenanceTask(event_id=event.id, assigned_to=payload.assigned_to, status="assigned", notes=payload.notes)
+    event.status = "assigned"
+    db.add(task)
+    db.add(AuditLog(actor=payload.actor, action="event_assigned", entity_id=str(event.id)))
+    db.commit()
+    db.refresh(task)
+    return {"task_id": str(task.id), "event_id": str(event.id), "assigned_to": task.assigned_to, "status": event.status}
+
+
+@router.post("/{event_id}/resolve", dependencies=[Depends(require_api_key)])
+def resolve_event(event_id: str, actor: str = "Bengaluru Ops Admin", db: Session = Depends(get_db)) -> dict:
+    try:
+        event_uuid = uuid.UUID(event_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid event_id UUID")
+    event = db.get(CivicEvent, event_uuid)
+    if not event:
+        raise HTTPException(status_code=404, detail="CivicEvent not found")
+
+    event.status = "resolved"
+    db.add(AuditLog(actor=actor, action="event_resolved", entity_id=str(event.id)))
+    db.commit()
+    return {"event_id": str(event.id), "status": event.status}
