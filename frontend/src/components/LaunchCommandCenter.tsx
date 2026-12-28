@@ -18,6 +18,7 @@ interface CivicEvent {
 }
 
 interface Props {
+  activeTab: TabId;
   events: CivicEvent[];
   detectionsCount: number;
   verifiedEvents: number;
@@ -29,6 +30,7 @@ interface Props {
   reducedMotion: boolean;
   onToggleMotion: () => void;
   onNavigate: (tab: TabId) => void;
+  children?: React.ReactNode;
 }
 
 export default function LaunchCommandCenter(props: Props) {
@@ -53,11 +55,28 @@ export default function LaunchCommandCenter(props: Props) {
         </div>
 
         <nav className="lcc-nav-links" aria-label="Modules">
-          <button className="lcc-nav-btn" onClick={() => props.onNavigate("command")}>Command</button>
-          <button className="lcc-nav-btn" onClick={() => props.onNavigate("lab")}>AI Detection Lab</button>
-          <button className="lcc-nav-btn" onClick={() => props.onNavigate("intelligence")}>Intelligence</button>
-          <button className="lcc-nav-btn" onClick={() => props.onNavigate("verify")}>Verification</button>
-          <button className="lcc-nav-btn" onClick={() => props.onNavigate("analytics")}>Analytics</button>
+          {(
+            [
+              ["command", "Command"],
+              ["lab", "AI Detection Lab"],
+              ["intelligence", "Intelligence"],
+              ["verify", "Verification"],
+              ["analytics", "Analytics"],
+            ] as [TabId, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              className="lcc-nav-btn"
+              onClick={() => props.onNavigate(id)}
+              style={
+                props.activeTab === id
+                  ? { color: "#19d5f2", borderColor: "#19d5f2", background: "rgba(25, 213, 242, 0.1)" }
+                  : undefined
+              }
+            >
+              {label}
+            </button>
+          ))}
         </nav>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", fontSize: "0.8rem" }}>
@@ -72,7 +91,11 @@ export default function LaunchCommandCenter(props: Props) {
       </header>
 
       <main className="lcc-container">
-        {/* Hero + 3D Bengaluru Digital Twin */}
+        {props.activeTab !== "command" ? (
+          props.children
+        ) : (
+          <>
+            {/* Hero + 3D Bengaluru Digital Twin */}
         <section className="lcc-hero">
           <div>
             <div style={{ fontSize: "0.75rem", letterSpacing: "0.14em", color: "#19d5f2", marginBottom: "0.75rem" }}>
@@ -180,6 +203,8 @@ export default function LaunchCommandCenter(props: Props) {
             </div>
           )}
         </section>
+          </>
+        )}
       </main>
     </div>
   );
