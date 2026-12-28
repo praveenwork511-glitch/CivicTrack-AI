@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import Background3D from "./components/Background3D";
 import City3D from "./components/City3D";
+import Icon3D from "./components/Icon3D";
 
 type TabId = "command" | "lab" | "intelligence" | "verify" | "analytics";
 
@@ -136,17 +138,20 @@ export default function App() {
   const minorCount = events.filter((e) => e.priority > 0 && e.priority < 50).length;
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
+    <div style={{ display: "flex", minHeight: "100vh", position: "relative" }}>
+      <Background3D reducedMotion={reducedMotion} />
       {/* Left Operations Sidebar */}
       <aside
         style={{
           width: 220,
-          background: "rgba(5, 11, 24, 0.95)",
+          background: "rgba(5, 11, 24, 0.88)",
+          backdropFilter: "blur(12px)",
           borderRight: "1px solid rgba(0, 217, 255, 0.18)",
           padding: "1.25rem 0.9rem",
           display: "flex",
           flexDirection: "column",
           gap: "1.25rem",
+          zIndex: 2,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
@@ -208,7 +213,7 @@ export default function App() {
         </nav>
       </aside>
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", zIndex: 2 }}>
         <header
           style={{
             display: "flex",
@@ -320,7 +325,10 @@ export default function App() {
 
         {tab === "lab" && (
           <section className="holo-panel" style={{ padding: "1.25rem" }}>
-            <h2 style={{ marginTop: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>AI Detection Laboratory</h2>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
+              <Icon3D symbol="🔬" color="#00d9ff" />
+              <h2 style={{ margin: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>AI Detection Laboratory</h2>
+            </div>
             <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
               <input
                 type="file"
@@ -353,7 +361,10 @@ export default function App() {
 
         {tab === "intelligence" && (
           <section className="holo-panel" style={{ padding: "1.25rem" }}>
-            <h2 style={{ marginTop: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>Civic Intelligence Center</h2>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
+              <Icon3D symbol="🛰️" color="#00f5c8" />
+              <h2 style={{ margin: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>Civic Intelligence Center</h2>
+            </div>
             {events.length === 0 ? (
               <p style={{ color: "var(--text-muted)" }}>No clustered civic events yet.</p>
             ) : (
@@ -374,9 +385,12 @@ export default function App() {
 
         {tab === "verify" && (
           <section className="holo-panel" style={{ padding: "1.25rem" }}>
-            <h2 style={{ marginTop: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>
-              Verification &amp; Maintenance
-            </h2>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
+              <Icon3D symbol="🛡️" color="#ffb020" />
+              <h2 style={{ margin: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>
+                Verification &amp; Maintenance
+              </h2>
+            </div>
             {events.length === 0 ? (
               <p style={{ color: "var(--text-muted)" }}>No events pending human verification.</p>
             ) : (
@@ -401,7 +415,10 @@ export default function App() {
 
         {tab === "analytics" && (
           <section className="holo-panel" style={{ padding: "1.25rem" }}>
-            <h2 style={{ marginTop: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>Analytics &amp; Reports</h2>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
+              <Icon3D symbol="📊" color="#1677ff" />
+              <h2 style={{ margin: 0, fontSize: "1.05rem", color: "var(--cyan)" }}>Analytics &amp; Reports</h2>
+            </div>
             <p style={{ color: "var(--text-muted)" }}>
               Total Events: {events.length} • Open: {openEvents} • Verified: {verifiedEvents} • Rejected:{" "}
               {events.filter((e) => e.status === "rejected").length}

@@ -66,5 +66,19 @@ select {
 }
 
 .kpi-card:hover {
-  transform: perspective(900px) rotateX(4deg) translateY(-5px);
+  transform: perspective(900px) rotateX(6deg) rotateY(-3deg) translateY(-6px);
+}
+
+.icon-3d {
+  transform-style: preserve-3d;
+  animation: float3d 4s ease-in-out infinite;
+}
+
+@keyframes float3d {
+  0%, 100% {
+    transform: perspective(500px) rotateY(-8deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(500px) rotateY(8deg) translateY(-4px);
+  }
 }
