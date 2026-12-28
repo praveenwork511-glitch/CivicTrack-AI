@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import City3D from "./components/City3D";
 
 type TabId = "command" | "lab" | "intelligence" | "verify" | "analytics";
 
@@ -282,39 +281,35 @@ export default function App() {
         <main style={{ padding: "1.25rem", maxWidth: 1280, width: "100%", margin: "0 auto", flex: 1 }}>
           {tab === "command" && (
             <div style={{ display: "grid", gap: "1rem" }}>
-              {/* Top IOC Grid: 3D City + Incident Severity Breakdown */}
-              <div
+              {/* Incident Severity Breakdown */}
+              <section
+                className="holo-panel"
                 style={{
+                  padding: "1.1rem",
                   display: "grid",
-                  gridTemplateColumns: "1.2fr 1fr",
-                  gap: "1rem",
+                  gap: "0.75rem",
                   transform: `perspective(1100px) rotateX(${scrollTilt}deg)`,
                   transition: "transform 0.1s ease-out",
                 }}
               >
-                <section className="holo-panel" style={{ padding: "0.75rem" }}>
-                  <City3D reducedMotion={reducedMotion} />
-                </section>
-                <section className="holo-panel" style={{ padding: "1.1rem", display: "grid", gap: "0.75rem" }}>
-                  <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--cyan)" }}>
-                    Incident Severity Breakdown
+                <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--cyan)" }}>
+                  Incident Severity Breakdown
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.6rem" }}>
+                  <div style={{ background: "rgba(255, 70, 90, 0.18)", border: "1px solid #ff465a", borderRadius: 10, padding: "0.75rem", textAlign: "center" }}>
+                    <div style={{ fontSize: "0.75rem", color: "#ff8a98" }}>Critical</div>
+                    <div style={{ fontSize: "1.6rem", fontWeight: 700 }}>{criticalCount}</div>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.6rem" }}>
-                    <div style={{ background: "rgba(255, 70, 90, 0.18)", border: "1px solid #ff465a", borderRadius: 10, padding: "0.75rem", textAlign: "center" }}>
-                      <div style={{ fontSize: "0.75rem", color: "#ff8a98" }}>Critical</div>
-                      <div style={{ fontSize: "1.6rem", fontWeight: 700 }}>{criticalCount}</div>
-                    </div>
-                    <div style={{ background: "rgba(255, 176, 32, 0.18)", border: "1px solid #ffb020", borderRadius: 10, padding: "0.75rem", textAlign: "center" }}>
-                      <div style={{ fontSize: "0.75rem", color: "#ffd27d" }}>Major</div>
-                      <div style={{ fontSize: "1.6rem", fontWeight: 700 }}>{majorCount}</div>
-                    </div>
-                    <div style={{ background: "rgba(0, 217, 255, 0.15)", border: "1px solid #00d9ff", borderRadius: 10, padding: "0.75rem", textAlign: "center" }}>
-                      <div style={{ fontSize: "0.75rem", color: "#7ceaff" }}>Minor</div>
-                      <div style={{ fontSize: "1.6rem", fontWeight: 700 }}>{minorCount}</div>
-                    </div>
+                  <div style={{ background: "rgba(255, 176, 32, 0.18)", border: "1px solid #ffb020", borderRadius: 10, padding: "0.75rem", textAlign: "center" }}>
+                    <div style={{ fontSize: "0.75rem", color: "#ffd27d" }}>Major</div>
+                    <div style={{ fontSize: "1.6rem", fontWeight: 700 }}>{majorCount}</div>
                   </div>
-                </section>
-              </div>
+                  <div style={{ background: "rgba(0, 217, 255, 0.15)", border: "1px solid #00d9ff", borderRadius: 10, padding: "0.75rem", textAlign: "center" }}>
+                    <div style={{ fontSize: "0.75rem", color: "#7ceaff" }}>Minor</div>
+                    <div style={{ fontSize: "1.6rem", fontWeight: 700 }}>{minorCount}</div>
+                  </div>
+                </div>
+              </section>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem" }}>
                 <GaugeCard title="Active Events" value={events.length} color="#38bdf8" />
