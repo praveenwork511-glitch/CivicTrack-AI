@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import CinematicLanding from "./components/CinematicLanding";
 
 type TabId = "command" | "lab" | "intelligence" | "verify" | "analytics";
 
@@ -39,6 +40,7 @@ const TABS: { id: TabId; label: string }[] = [
 ];
 
 export default function App() {
+  const [showLanding, setShowLanding] = useState<boolean>(true);
   const [tab, setTab] = useState<TabId>("command");
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -143,6 +145,10 @@ export default function App() {
   const scrollTilt = reducedMotion ? 0 : Math.min(8, scrollY * 0.02);
   const scrollScale = reducedMotion ? 1 : Math.max(0.95, 1 - scrollY * 0.00015);
   const scrollProgress = Math.min(100, (scrollY / 600) * 100);
+
+  if (showLanding) {
+    return <CinematicLanding onEnterApp={() => setShowLanding(false)} reducedMotion={reducedMotion} />;
+  }
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", position: "relative" }}>

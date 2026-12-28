@@ -1,14 +1,15 @@
 :root {
   color-scheme: dark;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --bg-primary: #090d16;
-  --bg-secondary: #0f172a;
-  --bg-panel: #111827;
+  --bg-primary: #030507;
+  --bg-secondary: #070d18;
+  --bg-panel: #0b1220;
   --cyan: #38bdf8;
+  --blue: #2563eb;
   --turquoise: #2dd4bf;
   --amber: #f59e0b;
   --red: #ef4444;
-  --text-main: #f1f5f9;
+  --text-main: #f8fafc;
   --text-muted: #94a3b8;
   background-color: var(--bg-primary);
   color: var(--text-main);
@@ -16,6 +17,10 @@
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -32,10 +37,10 @@ button {
 input,
 select {
   font: inherit;
-  background: #0f172a;
+  background: #0b1220;
   color: var(--text-main);
-  border: 1px solid #334155;
-  border-radius: 8px;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
   padding: 0.5rem 0.75rem;
 }
 
@@ -43,7 +48,6 @@ select {
   background: var(--bg-panel);
   border: 1px solid #1e293b;
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
   transition: border-color 0.2s ease;
 }
 
